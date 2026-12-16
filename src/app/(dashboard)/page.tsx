@@ -1,0 +1,170 @@
+import React from "react";
+import Link from "next/link";
+import { BucketCategory } from "@prisma/client";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { requireHouseholdSession } from "@/lib/auth-session";
+import {
+  getDashboardMonthData,
+  getHouseholdShellData,
+} from "@/services/dashboard.service";
+import { addMonths } from "@/lib/money";
+import { ChecklistCard } from "@/components/dashboard/checklist-card";
+import { BucketCarousel } from "@/components/dashboard/bucket-carousel";
+import { FixedBillsList } from "@/components/dashboard/fixed-bills-list";
+import { MonthSync } from "@/components/dashboard/month-sync";
+
+const MONTH_NAMES = [
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
+];
+
+function formatBRL(v: number) {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(v);
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string; year?: string }>;
+}) {
+  const params = await searchParams;
+  const now = new Date();
+  const month = Number(params.month) || now.getMonth() + 1;
+  const year = Number(params.year) || now.getFullYear();
+
+  const session = await requireHouseholdSession();
+  const [shell, data] = await Promise.all([
+    getHouseholdShellData(session.householdId),
+    getDashboardMonthData(session.householdId, month, year),
+  ]);
+
+  const prev = addMonths(month, year, -1);
+  const next = addMonths(month, year, 1);
+
+  const variableBuckets = data.buckets.filter(
+    (b) => b.categoryType === BucketCategory.VARIABLE
+  );
+  const fixedBills = data.buckets.filter(
+    (b) => b.categoryType === BucketCategory.FIXED_BILL
+  );
+  const overBudgetBuckets = data.buckets.filter((b) => b.isOverBudget);
+
+  return (
+    <main className="px-4 pt-5 space-y-5">
+      <MonthSync
+        month={month}
+        year={year}
+        buckets={data.buckets.map((b) => ({
+          id: b.id,
+          bucketRuleId: b.bucketRuleId,
+          name: b.name,
+          icon: b.icon,
+          remaining: b.remaining,
+          storageAccountName: b.storageAccountName,
+          isClosed: b.isClosed,
+        }))}
+      />
+
+      {/* Cabeçalho */}
+      <header className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+            {shell.household?.name ?? "Nossa Casa"}
+          </p>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <Link
+              href={`/?month=${prev.month}&year=${prev.year}`}
+              className="rounded-full p-1 text-stone-500 hover:bg-stone-200/70"
+              aria-label="Mês anterior"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Link>
+            <h1 className="text-base font-bold text-stone-900">
+              {MONTH_NAMES[month - 1]} {year}
+            </h1>
+            <Link
+              href={`/?month=${next.month}&year=${next.year}`}
+              className="rounded-full p-1 text-stone-500 hover:bg-stone-200/70"
+              aria-label="Próximo mês"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="flex -space-x-2">
+          {shell.users.map((u) => (
+            <div
+              key={u.id}
+              title={u.name}
+              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#FAF9F6] bg-emerald-100 text-xs font-bold text-emerald-800"
+            >
+              {u.name.charAt(0).toUpperCase()}
+            </div>
+          ))}
+        </div>
+      </header>
+
+      {/* Card de Resumo do Mês */}
+      <section className="rounded-2xl border border-amber-200/60 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 p-5 shadow-sm space-y-3">
+        <div>
+          <p className="text-xs font-medium text-stone-500">
+            Disponível para gastar
+          </p>
+          <p
+            className={`text-3xl font-extrabold tabular-nums tracking-tight mt-0.5 ${
+              data.summary.availableToSpend < 0
+                ? "text-red-600"
+                : "text-stone-900"
+            }`}
+          >
+            {formatBRL(data.summary.availableToSpend)}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-stone-600 tabular-nums">
+          <span>
+            Orçado: <strong>{formatBRL(data.summary.totalBudget)}</strong>
+          </span>
+          <span>·</span>
+          <span>
+            Gasto Real: <strong>{formatBRL(data.summary.totalSpent)}</strong>
+          </span>
+        </div>
+
+        <div className="inline-flex items-center rounded-full bg-white/90 border border-stone-200/80 px-3 py-1 text-[11px] font-medium text-stone-700 tabular-nums">
+          Receitas Confirmadas:{" "}
+          <strong className="ml-1 text-emerald-700">
+            {formatBRL(data.summary.confirmedIncome)}
+          </strong>{" "}
+          / {formatBRL(data.summary.totalIncome)}
+        </div>
+      </section>
+
+      {/* Bloco Dinâmico: Checklist de Conciliação & Estouro */}
+      <ChecklistCard
+        items={data.checklistItems}
+        overBudgetBuckets={overBudgetBuckets}
+      />
+
+      {/* Carrossel Horizontal: Orçamentos Recorrentes */}
+      <BucketCarousel buckets={variableBuckets} />
+
+      {/* Lista: Contas Fixas */}
+      <FixedBillsList bills={fixedBills} month={month} year={year} />
+    </main>
+  );
+}
