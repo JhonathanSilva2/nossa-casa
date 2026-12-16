@@ -17,7 +17,11 @@ export async function createExpenseAction(rawInput: CreateExpenseInput) {
 
   revalidatePath("/");
   revalidatePath("/historico");
-  return result;
+  return {
+    success: true,
+    expenseCount: result.expenses.length,
+    checklistCount: result.checklistItems.length,
+  };
 }
 
 export async function deleteExpenseAction(rawInput: DeleteExpenseInput) {

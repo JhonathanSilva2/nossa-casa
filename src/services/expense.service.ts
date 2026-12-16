@@ -27,7 +27,8 @@ export async function createExpense(
   input: CreateExpenseParsed,
   db: PrismaClient = prisma
 ) {
-  return db.$transaction(async (tx) => {
+  return db.$transaction(
+    async (tx) => {
     const paymentMethod = await tx.paymentMethod.findFirst({
       where: { id: input.paymentMethodId, householdId },
       include: { linkedAccount: true },
@@ -68,7 +69,17 @@ export async function createExpense(
 
       let targetBucket = null;
 
-      if (customAllocation?.monthlyBucketId) {
+      if (
+        i === 0 &&
+        !customAllocation?.monthlyBucketId &&
+        (!customAllocation?.bucketRuleId ||
+          customAllocation.bucketRuleId === primaryBucket.bucketRuleId) &&
+        primaryBucket.month === targetMonth &&
+        primaryBucket.year === targetYear
+      ) {
+        // Reutiliza o balde já carregado sem queries extras
+        targetBucket = primaryBucket;
+      } else if (customAllocation?.monthlyBucketId) {
         targetBucket = await tx.monthlyBucket.findFirst({
           where: { id: customAllocation.monthlyBucketId, householdId },
           include: { storageAccount: true },
@@ -173,7 +184,9 @@ export async function createExpense(
       expenses: createdExpenses,
       checklistItems: createdChecklistItems,
     };
-  });
+  },
+  { maxWait: 10000, timeout: 15000 }
+  );
 }
 
 /**

@@ -83,30 +83,33 @@ export async function ensureMonthlySnapshot(
   const existingRuleIds = new Set(existing.map((b) => b.bucketRuleId));
   const missingRules = activeRules.filter((r) => !existingRuleIds.has(r.id));
 
-  const created = [];
-  for (const rule of missingRules) {
-    const instance = await db.monthlyBucket.create({
-      data: {
-        month,
-        year,
-        name: rule.name,
-        icon: rule.icon,
-        categoryType: rule.categoryType,
-        allocatedAmount: rule.defaultAmount,
-        carriedOver: fromCents(0),
-        dueDay: rule.dueDay,
-        isPaid: false,
-        rolloverPolicy: rule.rolloverPolicy,
-        isClosed: false,
-        storageAccountId: rule.storageAccountId,
-        bucketRuleId: rule.id,
-        householdId,
-      },
-    });
-    created.push(instance);
+  if (missingRules.length === 0) {
+    return existing;
   }
 
-  return [...existing, ...created];
+  await db.monthlyBucket.createMany({
+    data: missingRules.map((rule) => ({
+      month,
+      year,
+      name: rule.name,
+      icon: rule.icon,
+      categoryType: rule.categoryType,
+      allocatedAmount: rule.defaultAmount,
+      carriedOver: fromCents(0),
+      dueDay: rule.dueDay,
+      isPaid: false,
+      rolloverPolicy: rule.rolloverPolicy,
+      isClosed: false,
+      storageAccountId: rule.storageAccountId,
+      bucketRuleId: rule.id,
+      householdId,
+    })),
+    skipDuplicates: true,
+  });
+
+  return db.monthlyBucket.findMany({
+    where: { householdId, month, year },
+  });
 }
 
 /**

@@ -29,7 +29,7 @@ export async function ensureMonthlySnapshotAction(
 
   revalidatePath("/");
   revalidatePath("/planejamento");
-  return result;
+  return { success: true, count: result.length };
 }
 
 export async function reallocateBudgetAction(rawInput: ReallocateBudgetInput) {
@@ -39,7 +39,10 @@ export async function reallocateBudgetAction(rawInput: ReallocateBudgetInput) {
 
   revalidatePath("/");
   revalidatePath("/planejamento");
-  return result;
+  return {
+    success: true,
+    createdChecklist: Boolean(result.checklistItem),
+  };
 }
 
 export async function updateBucketRuleAction(rawInput: UpdateBucketRuleInput) {
@@ -49,5 +52,5 @@ export async function updateBucketRuleAction(rawInput: UpdateBucketRuleInput) {
 
   revalidatePath("/");
   revalidatePath("/planejamento");
-  return result;
+  return { success: true, id: result.id };
 }

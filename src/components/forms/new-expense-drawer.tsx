@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { IncomeStatus, PaymentType } from "@prisma/client";
 import { CreditCard, Smartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -74,6 +74,7 @@ export function NewExpenseDrawer({
   } = useDashboard();
 
   const [isPending, startTransition] = useTransition();
+  const submittingRef = useRef(false);
   const [mode, setMode] = useState<"expense" | "income">("expense");
   const [amountStr, setAmountStr] = useState("");
   const [description, setDescription] = useState("");
@@ -165,11 +166,22 @@ export function NewExpenseDrawer({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isPending) return;
+
+    if (amountStr.includes("-")) {
+      toast.error("O valor não pode ser negativo.");
+      return;
+    }
     if (parsedAmount <= 0) {
       toast.error("Informe um valor maior que zero.");
       return;
     }
+    if (description.trim().length > 160) {
+      toast.error("A descrição deve ter no máximo 160 caracteres.");
+      return;
+    }
 
+    submittingRef.current = true;
     startTransition(async () => {
       try {
         if (mode === "income") {
@@ -222,14 +234,16 @@ export function NewExpenseDrawer({
         toast.error(
           err instanceof Error ? err.message : "Erro ao salvar lançamento."
         );
+      } finally {
+        submittingRef.current = false;
       }
     });
   };
 
   return (
     <Drawer open={isExpenseDrawerOpen} onOpenChange={setExpenseDrawerOpen}>
-      <DrawerContent className="max-h-[92vh] max-w-md mx-auto bg-white">
-        <DrawerHeader className="pb-2">
+      <DrawerContent className="flex flex-col max-h-[88dvh] max-w-md mx-auto bg-white">
+        <DrawerHeader className="shrink-0 pb-2">
           <DrawerTitle className="text-center text-base font-semibold text-stone-800">
             Novo Lançamento
           </DrawerTitle>
@@ -261,8 +275,9 @@ export function NewExpenseDrawer({
 
         <form
           onSubmit={handleSubmit}
-          className="overflow-y-auto px-4 pb-6 space-y-4"
+          className="flex flex-col flex-1 min-h-0"
         >
+          <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-4">
           {/* Valor */}
           <div className="text-center space-y-2">
             <div className="relative flex items-center justify-center">
@@ -502,17 +517,21 @@ export function NewExpenseDrawer({
             </div>
           </div>
 
-          <Button
-            type="submit"
-            disabled={isPending}
-            className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-semibold"
-          >
-            {isPending
-              ? "Salvando..."
-              : mode === "income"
-                ? "Salvar Receita"
-                : "Confirmar Gasto"}
-          </Button>
+          </div>
+
+          <div className="shrink-0 border-t border-stone-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <Button
+              type="submit"
+              disabled={isPending}
+              className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-semibold"
+            >
+              {isPending
+                ? "Salvando..."
+                : mode === "income"
+                  ? "Salvar Receita"
+                  : "Confirmar Gasto"}
+            </Button>
+          </div>
         </form>
       </DrawerContent>
     </Drawer>

@@ -243,6 +243,27 @@ export function createMockPrisma(initial?: Partial<MockDbState>) {
         state.monthlyBuckets.push(created);
         return created;
       },
+      createMany: async ({
+        data,
+        skipDuplicates,
+      }: {
+        data: Array<Omit<MockDbState["monthlyBuckets"][number], "id">>;
+        skipDuplicates?: boolean;
+      }) => {
+        let count = 0;
+        for (const item of data) {
+          const exists = state.monthlyBuckets.some(
+            (b) =>
+              b.bucketRuleId === item.bucketRuleId &&
+              b.month === item.month &&
+              b.year === item.year
+          );
+          if (exists && skipDuplicates) continue;
+          state.monthlyBuckets.push({ id: nextId("mb"), ...item });
+          count++;
+        }
+        return { count };
+      },
       update: async ({
         where,
         data,

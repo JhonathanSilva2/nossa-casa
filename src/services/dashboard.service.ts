@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { ExpenseStatus, IncomeStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { centsToNumber, toCents } from "@/lib/money";
@@ -6,7 +7,7 @@ import {
   ensureMonthlySnapshot,
 } from "@/services/bucket.service";
 
-export async function getHouseholdShellData(householdId: string) {
+export const getHouseholdShellData = cache(async (householdId: string) => {
   const [household, users, accounts, paymentMethods, bucketRules] =
     await Promise.all([
       prisma.household.findUnique({
@@ -60,13 +61,10 @@ export async function getHouseholdShellData(householdId: string) {
       storageAccountName: r.storageAccount.name,
     })),
   };
-}
+});
 
-export async function getDashboardMonthData(
-  householdId: string,
-  month: number,
-  year: number
-) {
+export const getDashboardMonthData = cache(
+  async (householdId: string, month: number, year: number) => {
   await ensureMonthlySnapshot(householdId, month, year);
 
   const [buckets, incomes, checklistItems] = await Promise.all([
@@ -177,7 +175,7 @@ export async function getDashboardMonthData(
       isCompleted: c.isCompleted,
     })),
   };
-}
+});
 
 export async function getMonthExpensesHistory(
   householdId: string,

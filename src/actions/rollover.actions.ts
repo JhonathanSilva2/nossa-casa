@@ -16,5 +16,12 @@ export async function closeMonthAction(rawInput: CloseMonthInput) {
   revalidatePath("/");
   revalidatePath("/planejamento");
   revalidatePath("/config");
-  return result;
+  return {
+    success: true,
+    closedMonth: result.closedMonth,
+    closedYear: result.closedYear,
+    nextMonth: result.nextMonth,
+    nextYear: result.nextYear,
+    checklistItemsCreated: result.checklistItemsCreated.length,
+  };
 }

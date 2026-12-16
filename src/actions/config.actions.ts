@@ -37,6 +37,16 @@ export async function createStorageAccountAction(
   const session = await requireHouseholdSession();
   const parsed = createStorageAccountSchema.parse(rawInput);
 
+  const duplicate = await prisma.storageAccount.findFirst({
+    where: {
+      householdId: session.householdId,
+      name: { equals: parsed.name, mode: "insensitive" },
+    },
+  });
+  if (duplicate) {
+    throw new Error(`Já existe uma conta/caixinha chamada "${duplicate.name}".`);
+  }
+
   await prisma.storageAccount.create({
     data: {
       name: parsed.name,
@@ -65,6 +75,18 @@ export async function createPaymentMethodAction(
 ) {
   const session = await requireHouseholdSession();
   const parsed = createPaymentMethodSchema.parse(rawInput);
+
+  const duplicate = await prisma.paymentMethod.findFirst({
+    where: {
+      householdId: session.householdId,
+      name: { equals: parsed.name, mode: "insensitive" },
+    },
+  });
+  if (duplicate) {
+    throw new Error(
+      `Já existe um meio de pagamento chamado "${duplicate.name}".`
+    );
+  }
 
   await prisma.paymentMethod.create({
     data: {
@@ -98,6 +120,17 @@ export async function createBucketRuleAction(
 ) {
   const session = await requireHouseholdSession();
   const parsed = createBucketRuleSchema.parse(rawInput);
+
+  const duplicate = await prisma.bucketRule.findFirst({
+    where: {
+      householdId: session.householdId,
+      isActive: true,
+      name: { equals: parsed.name, mode: "insensitive" },
+    },
+  });
+  if (duplicate) {
+    throw new Error(`Já existe um balde chamado "${duplicate.name}".`);
+  }
 
   await prisma.bucketRule.create({
     data: {
