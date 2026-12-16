@@ -349,6 +349,17 @@ export function createMockPrisma(initial?: Partial<MockDbState>) {
         state.expenses.push(created);
         return created;
       },
+      update: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<MockDbState["expenses"][number]>;
+      }) => {
+        const idx = state.expenses.findIndex((r) => r.id === where.id);
+        state.expenses[idx] = { ...state.expenses[idx], ...data };
+        return state.expenses[idx];
+      },
       delete: async ({ where }: { where: { id: string } }) => {
         const idx = state.expenses.findIndex((r) => r.id === where.id);
         const [removed] = state.expenses.splice(idx, 1);

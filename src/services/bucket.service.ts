@@ -269,3 +269,31 @@ export async function reallocateBudget(
     };
   });
 }
+
+/**
+ * Alterna o status `isPaid` de uma Conta Fixa (`MonthlyBucket`) no mês.
+ */
+export async function toggleFixedBillPaid(
+  householdId: string,
+  input: { monthlyBucketId: string; isPaid: boolean },
+  db: PrismaClient = prisma
+) {
+  const bucket = await db.monthlyBucket.findFirst({
+    where: { id: input.monthlyBucketId, householdId },
+  });
+
+  if (!bucket) {
+    throw new Error("Conta fixa não encontrada para esta casa.");
+  }
+
+  if (bucket.isClosed) {
+    throw new Error("Não é possível alterar contas de um mês fechado.");
+  }
+
+  const updated = await db.monthlyBucket.update({
+    where: { id: bucket.id },
+    data: { isPaid: input.isPaid },
+  });
+
+  return { id: updated.id, isPaid: updated.isPaid };
+}

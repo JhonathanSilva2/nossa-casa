@@ -15,7 +15,7 @@ export const installmentAllocationSchema = z.object({
 );
 
 export const createExpenseSchema = z.object({
-  description: z.string().trim().min(1, "Descrição é obrigatória").max(160),
+  description: z.string().trim().max(160).optional().default(""),
   amount: z.number().positive("Valor deve ser maior que zero"),
   date: z.coerce.date().default(() => new Date()),
   month: z.number().int().min(1).max(12),

@@ -118,10 +118,12 @@ export async function createExpense(
       }
 
       const installmentAmount = installmentAmounts[i];
+      const baseDescription =
+        input.description?.trim() || `Gasto em ${targetBucket.name}`;
       const installmentLabel =
         totalInstallments > 1
-          ? `${input.description} (${installmentNumber}/${totalInstallments})`
-          : input.description;
+          ? `${baseDescription} (${installmentNumber}/${totalInstallments})`
+          : baseDescription;
 
       const expense = await tx.expense.create({
         data: {
