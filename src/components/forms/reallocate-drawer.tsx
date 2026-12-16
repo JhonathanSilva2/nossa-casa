@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   Drawer,
@@ -22,6 +23,7 @@ export function ReallocateDrawer() {
     activeBuckets,
   } = useDashboard();
 
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
@@ -54,6 +56,7 @@ export function ReallocateDrawer() {
         });
         toast.success("Saldo remanejado com sucesso!");
         setReallocateOpen(false);
+        router.refresh();
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "Erro ao remanejar saldo."

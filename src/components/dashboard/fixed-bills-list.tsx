@@ -34,6 +34,18 @@ export function FixedBillsList({
 }) {
   const { openNewExpense } = useDashboard();
 
+  const handlePayBill = (bill: FixedBillItem) => {
+    if (bill.isPaid || bill.isClosed) return;
+    openNewExpense({
+      mode: "expense",
+      monthlyBucketId: bill.id,
+      amount: bill.totalBudget,
+      description: bill.name,
+      month,
+      year,
+    });
+  };
+
   return (
     <section className="space-y-2.5">
       <h2 className="text-sm font-bold text-stone-800 px-1">
@@ -47,23 +59,9 @@ export function FixedBillsList({
           </p>
         ) : (
           bills.map((bill) => (
-            <button
+            <div
               key={bill.id}
-              type="button"
-              disabled={bill.isClosed}
-              onClick={() => {
-                if (!bill.isPaid && !bill.isClosed) {
-                  openNewExpense({
-                    mode: "expense",
-                    monthlyBucketId: bill.id,
-                    amount: bill.totalBudget,
-                    description: bill.name,
-                    month,
-                    year,
-                  });
-                }
-              }}
-              className="w-full flex items-center justify-between gap-3 p-3.5 text-left hover:bg-stone-50/80 active:bg-stone-100/60 transition disabled:opacity-60"
+              className="flex items-center justify-between gap-3 p-3.5"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-lg">
@@ -75,27 +73,35 @@ export function FixedBillsList({
                   </p>
                   <p className="text-[11px] text-stone-500 truncate">
                     📍 {bill.storageAccountName}
+                    {bill.dueDay && !bill.isPaid
+                      ? ` · Vence dia ${bill.dueDay}`
+                      : ""}
                   </p>
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
+              <div className="flex flex-col items-end gap-1 shrink-0">
                 <p className="text-sm font-bold tabular-nums text-stone-900">
                   {formatBRL(bill.totalBudget)}
                 </p>
                 {bill.isPaid ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                     <CheckCircle2 className="h-3 w-3" />
-                    PAGO{bill.paidByName ? ` por ${bill.paidByName}` : ""}
+                    PAGO{bill.paidByName ? ` · ${bill.paidByName}` : ""}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700">
+                  <button
+                    type="button"
+                    disabled={bill.isClosed}
+                    onClick={() => handlePayBill(bill)}
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-600 hover:text-white active:scale-95 transition disabled:opacity-50"
+                  >
                     <Clock className="h-3 w-3" />
-                    {bill.dueDay ? `Vence dia ${bill.dueDay}` : "Pendente"}
-                  </span>
+                    Dar baixa
+                  </button>
                 )}
               </div>
-            </button>
+            </div>
           ))
         )}
       </div>

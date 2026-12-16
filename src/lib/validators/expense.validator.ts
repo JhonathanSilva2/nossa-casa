@@ -37,3 +37,16 @@ export const deleteExpenseSchema = z.object({
 });
 
 export type DeleteExpenseInput = z.infer<typeof deleteExpenseSchema>;
+
+export const updateExpenseSchema = z.object({
+  expenseId: z.string().min(1),
+  description: z.string().trim().min(1, "Descrição é obrigatória").max(160),
+  amount: z.number().positive("Valor deve ser maior que zero"),
+  date: z.coerce.date(),
+  monthlyBucketId: z.string().min(1, "Balde é obrigatório"),
+  paymentMethodId: z.string().min(1, "Meio de pagamento é obrigatório"),
+  paidByUserId: z.string().min(1, "Pagador é obrigatório"),
+});
+
+export type UpdateExpenseInput = z.input<typeof updateExpenseSchema>;
+export type UpdateExpenseParsed = z.infer<typeof updateExpenseSchema>;

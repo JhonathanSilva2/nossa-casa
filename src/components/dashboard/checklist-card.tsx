@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,6 +38,7 @@ export function ChecklistCard({
   items: ChecklistEntry[];
   overBudgetBuckets: OverBudgetAlert[];
 }) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const { openReallocate } = useDashboard();
 
@@ -51,6 +53,7 @@ export function ChecklistCard({
       try {
         await toggleChecklistItemAction({ id, isCompleted: checked });
         toast.success("Movimentação conciliada!");
+        router.refresh();
       } catch {
         toast.error("Erro ao atualizar checklist.");
       }

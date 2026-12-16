@@ -65,33 +65,51 @@ export const getHouseholdShellData = cache(async (householdId: string) => {
 
 export const getDashboardMonthData = cache(
   async (householdId: string, month: number, year: number) => {
-  await ensureMonthlySnapshot(householdId, month, year);
-
-  const [buckets, incomes, checklistItems] = await Promise.all([
-    prisma.monthlyBucket.findMany({
-      where: { householdId, month, year },
-      include: {
-        storageAccount: true,
-        bucketRule: true,
-        expenses: {
-          include: {
-            paidByUser: { select: { id: true, name: true } },
-          },
-          orderBy: { date: "desc" },
+    const bucketInclude = {
+      storageAccount: true,
+      bucketRule: true,
+      expenses: {
+        include: {
+          paidByUser: { select: { id: true, name: true } },
         },
+        orderBy: { date: "desc" as const },
       },
-      orderBy: [{ categoryType: "asc" }, { dueDay: "asc" }, { name: "asc" }],
-    }),
-    prisma.income.findMany({
-      where: { householdId, month, year },
-      include: { user: { select: { id: true, name: true } } },
-      orderBy: [{ status: "asc" }, { expectedDay: "asc" }],
-    }),
-    prisma.checklistItem.findMany({
-      where: { householdId, month, year },
-      orderBy: [{ isCompleted: "asc" }, { createdAt: "desc" }],
-    }),
-  ]);
+    };
+
+    const [initialBuckets, incomes, checklistItems, activeRuleCount] =
+      await Promise.all([
+        prisma.monthlyBucket.findMany({
+          where: { householdId, month, year },
+          include: bucketInclude,
+          orderBy: [
+            { categoryType: "asc" },
+            { dueDay: "asc" },
+            { name: "asc" },
+          ],
+        }),
+        prisma.income.findMany({
+          where: { householdId, month, year },
+          include: { user: { select: { id: true, name: true } } },
+          orderBy: [{ status: "asc" }, { expectedDay: "asc" }],
+        }),
+        prisma.checklistItem.findMany({
+          where: { householdId, month, year },
+          orderBy: [{ isCompleted: "asc" }, { createdAt: "desc" }],
+        }),
+        prisma.bucketRule.count({
+          where: { householdId, isActive: true },
+        }),
+      ]);
+
+    let buckets = initialBuckets;
+    if (buckets.length < activeRuleCount) {
+      await ensureMonthlySnapshot(householdId, month, year);
+      buckets = await prisma.monthlyBucket.findMany({
+        where: { householdId, month, year },
+        include: bucketInclude,
+        orderBy: [{ categoryType: "asc" }, { dueDay: "asc" }, { name: "asc" }],
+      });
+    }
 
   let totalBudgetCents = 0;
   let totalSpentCents = 0;

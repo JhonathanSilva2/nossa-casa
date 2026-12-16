@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireHouseholdSession } from "@/lib/auth-session";
 import {
+  getDashboardMonthData,
   getHouseholdShellData,
   getMonthExpensesHistory,
 } from "@/services/dashboard.service";
@@ -35,8 +36,9 @@ export default async function HistoricoPage({
   const year = Number(params.year) || now.getFullYear();
 
   const session = await requireHouseholdSession();
-  const [shell, expenses] = await Promise.all([
+  const [shell, monthData, expenses] = await Promise.all([
     getHouseholdShellData(session.householdId),
+    getDashboardMonthData(session.householdId, month, year),
     getMonthExpensesHistory(session.householdId, month, year),
   ]);
 
@@ -65,7 +67,21 @@ export default async function HistoricoPage({
         </div>
       </header>
 
-      <HistoryClient expenses={expenses} users={shell.users} />
+      <HistoryClient
+        expenses={expenses}
+        users={shell.users}
+        paymentMethods={shell.paymentMethods.map((pm) => ({
+          id: pm.id,
+          name: pm.name,
+        }))}
+        buckets={monthData.buckets
+          .filter((b) => !b.isClosed)
+          .map((b) => ({
+            id: b.id,
+            name: b.name,
+            icon: b.icon,
+          }))}
+      />
     </main>
   );
 }

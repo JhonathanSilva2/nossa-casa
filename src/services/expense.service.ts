@@ -9,11 +9,14 @@ import { prisma } from "@/lib/prisma";
 import {
   addMonths,
   formatBRL,
+  fromCents,
   splitInstallments,
+  toCents,
 } from "@/lib/money";
 import {
   CreateExpenseParsed,
   DeleteExpenseInput,
+  UpdateExpenseParsed,
 } from "@/lib/validators/expense.validator";
 import { ensureMonthlySnapshot } from "@/services/bucket.service";
 
@@ -252,5 +255,115 @@ export async function deleteExpense(
     });
 
     return { deletedCount: 1 };
-  });
+  },
+  { maxWait: 10000, timeout: 15000 }
+  );
+}
+
+/**
+ * Atualiza uma despesa existente e recalcula automaticamente o ChecklistItem vinculado
+ * caso o balde, valor ou meio de pagamento tenha mudado.
+ */
+export async function updateExpense(
+  householdId: string,
+  input: UpdateExpenseParsed,
+  db: PrismaClient = prisma
+) {
+  return db.$transaction(
+    async (tx) => {
+      const existing = await tx.expense.findFirst({
+        where: { id: input.expenseId, householdId },
+        include: { monthlyBucket: true },
+      });
+
+      if (!existing) {
+        throw new Error("Despesa não encontrada para esta casa.");
+      }
+
+      if (existing.monthlyBucket.isClosed) {
+        throw new Error("Não é possível editar despesas de um mês fechado.");
+      }
+
+      const [targetBucket, paymentMethod] = await Promise.all([
+        tx.monthlyBucket.findFirst({
+          where: { id: input.monthlyBucketId, householdId },
+          include: { storageAccount: true },
+        }),
+        tx.paymentMethod.findFirst({
+          where: { id: input.paymentMethodId, householdId },
+          include: { linkedAccount: true },
+        }),
+      ]);
+
+      if (!targetBucket) {
+        throw new Error("Balde de destino não encontrado.");
+      }
+      if (targetBucket.isClosed) {
+        throw new Error("Não é possível mover despesa para um mês fechado.");
+      }
+      if (!paymentMethod) {
+        throw new Error("Meio de pagamento não encontrado.");
+      }
+
+      const amountDecimal = fromCents(toCents(input.amount));
+
+      const updated = await tx.expense.update({
+        where: { id: existing.id },
+        data: {
+          description: input.description,
+          amount: amountDecimal,
+          date: input.date,
+          monthlyBucketId: targetBucket.id,
+          paymentMethodId: paymentMethod.id,
+          paidByUserId: input.paidByUserId,
+        },
+      });
+
+      // Recalcula ChecklistItem vinculado
+      await tx.checklistItem.deleteMany({
+        where: { householdId, expenseId: existing.id },
+      });
+
+      if (updated.status === ExpenseStatus.CONFIRMED) {
+        if (
+          paymentMethod.type === PaymentType.DEBIT_PIX &&
+          paymentMethod.linkedAccountId &&
+          paymentMethod.linkedAccountId !== targetBucket.storageAccountId
+        ) {
+          const destAccountName =
+            paymentMethod.linkedAccount?.name ?? paymentMethod.name;
+          await tx.checklistItem.create({
+            data: {
+              title: `Resgatar ${formatBRL(amountDecimal)} de ${targetBucket.storageAccount.name} → ${destAccountName}`,
+              subtitle: `Ref: ${input.description} (${targetBucket.name})`,
+              amount: amountDecimal,
+              type: ChecklistType.ACCOUNT_TRANSFER,
+              isCompleted: false,
+              month: targetBucket.month,
+              year: targetBucket.year,
+              expenseId: updated.id,
+              householdId,
+            },
+          });
+        } else if (paymentMethod.type === PaymentType.CREDIT_CARD) {
+          await tx.checklistItem.create({
+            data: {
+              title: `Separar ${formatBRL(amountDecimal)} para Fatura ${paymentMethod.name}`,
+              subtitle: `Sair de: ${targetBucket.storageAccount.name} · Ref: ${input.description}`,
+              amount: amountDecimal,
+              type: ChecklistType.CREDIT_CARD_RESERVE,
+              isCompleted: false,
+              month: targetBucket.month,
+              year: targetBucket.year,
+              expenseId: updated.id,
+              householdId,
+            },
+          });
+        }
+      }
+
+      return { id: updated.id };
+    },
+    { maxWait: 10000, timeout: 15000 }
+  );
 }

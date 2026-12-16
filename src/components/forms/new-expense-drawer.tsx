@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { IncomeStatus, PaymentType } from "@prisma/client";
 import { CreditCard, Smartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -73,6 +74,7 @@ export function NewExpenseDrawer({
     activeBuckets,
   } = useDashboard();
 
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const submittingRef = useRef(false);
   const [mode, setMode] = useState<"expense" | "income">("expense");
@@ -204,7 +206,8 @@ export function NewExpenseDrawer({
             return;
           }
           const finalDesc =
-            description.trim() || primaryBucket?.name || "Gasto";
+            description.trim() ||
+            `Gasto em ${primaryBucket?.name ?? "Geral"}`;
 
           await createExpenseAction({
             description: finalDesc,
@@ -230,6 +233,7 @@ export function NewExpenseDrawer({
           );
         }
         setExpenseDrawerOpen(false);
+        router.refresh();
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "Erro ao salvar lançamento."
@@ -310,14 +314,15 @@ export function NewExpenseDrawer({
           {/* Descrição */}
           <div className="space-y-1">
             <Label htmlFor="desc" className="text-xs text-stone-500">
-              Descrição
+              Descrição (opcional)
             </Label>
             <Input
               id="desc"
+              maxLength={160}
               placeholder={
                 mode === "income"
                   ? "Ex: Salário, Freela..."
-                  : "Ex: Supermercado, Ração..."
+                  : "Ex: Supermercado, Ração... (se vazio, usa o balde)"
               }
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -417,24 +422,46 @@ export function NewExpenseDrawer({
               </div>
 
               {/* Parcelamento Flexível */}
-              <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 space-y-3">
+              <div
+                onClick={() => setIsInstallment((v) => !v)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setIsInstallment((v) => !v);
+                  }
+                }}
+                className={`rounded-xl border p-3 space-y-3 transition-all cursor-pointer select-none ${
+                  isInstallment
+                    ? "border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/30"
+                    : "border-stone-200 bg-stone-50/70 hover:border-stone-300"
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-semibold text-stone-800">
                       Compra Parcelada (Nx)
                     </p>
                     <p className="text-[11px] text-stone-500">
-                      Escolha um balde individual para cada parcela
+                      {isInstallment
+                        ? "Escolha o balde individual para cada parcela abaixo"
+                        : "Toque aqui para parcelar entre 2x e 12x"}
                     </p>
                   </div>
-                  <Switch
-                    checked={isInstallment}
-                    onCheckedChange={setIsInstallment}
-                  />
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <Switch
+                      checked={isInstallment}
+                      onCheckedChange={setIsInstallment}
+                    />
+                  </div>
                 </div>
 
                 {isInstallment && (
-                  <div className="space-y-3 pt-1">
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="space-y-3 pt-1 animate-in fade-in slide-in-from-top-1 duration-150"
+                  >
                     <div className="flex flex-wrap gap-1.5">
                       {INSTALLMENT_PRESETS.map((n) => (
                         <button
