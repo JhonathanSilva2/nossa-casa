@@ -1,0 +1,470 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import { BucketCategory, IncomeStatus, RolloverPolicy } from "@prisma/client";
+import { Check, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useDashboard } from "@/components/dashboard/dashboard-context";
+import {
+  confirmIncomeAction,
+  deleteIncomeAction,
+} from "@/actions/income.actions";
+import { createBucketRuleAction } from "@/actions/config.actions";
+import { updateBucketRuleAction } from "@/actions/bucket.actions";
+
+function formatBRL(v: number) {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(v);
+}
+
+export function PlanningClient({
+  month,
+  year,
+  summary,
+  incomes,
+  bucketRules,
+  accounts,
+}: {
+  month: number;
+  year: number;
+  summary: {
+    confirmedIncome: number;
+    totalIncome: number;
+    totalBudget: number;
+    freeToAllocate: number;
+  };
+  incomes: Array<{
+    id: string;
+    description: string;
+    amount: number;
+    status: IncomeStatus;
+    expectedDay: number | null;
+    userName: string;
+  }>;
+  bucketRules: Array<{
+    id: string;
+    name: string;
+    icon: string;
+    categoryType: BucketCategory;
+    defaultAmount: number;
+    dueDay: number | null;
+    rolloverPolicy: RolloverPolicy;
+    storageAccountId: string;
+    storageAccountName: string;
+  }>;
+  accounts: Array<{ id: string; name: string }>;
+}) {
+  const { openNewExpense } = useDashboard();
+  const [isPending, startTransition] = useTransition();
+
+  const [showNewBucket, setShowNewBucket] = useState(false);
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState("📦");
+  const [categoryType, setCategoryType] = useState<BucketCategory>(
+    BucketCategory.VARIABLE
+  );
+  const [defaultAmount, setDefaultAmount] = useState("");
+  const [dueDay, setDueDay] = useState("");
+  const [rolloverPolicy, setRolloverPolicy] = useState<RolloverPolicy>(
+    RolloverPolicy.TRANSFER_TO_EMERGENCY
+  );
+  const [storageAccountId, setStorageAccountId] = useState(
+    accounts[0]?.id ?? ""
+  );
+
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+
+  const handleConfirmIncome = (id: string) => {
+    startTransition(async () => {
+      try {
+        await confirmIncomeAction({ id });
+        toast.success("Receita confirmada!");
+      } catch {
+        toast.error("Erro ao confirmar receita.");
+      }
+    });
+  };
+
+  const handleDeleteIncome = (id: string) => {
+    startTransition(async () => {
+      try {
+        await deleteIncomeAction(id);
+        toast.success("Receita removida.");
+      } catch {
+        toast.error("Erro ao remover receita.");
+      }
+    });
+  };
+
+  const handleCreateBucket = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amount = Number(defaultAmount.replace(",", "."));
+    if (!name.trim() || !Number.isFinite(amount) || amount < 0) {
+      toast.error("Preencha nome e valor válido.");
+      return;
+    }
+    startTransition(async () => {
+      try {
+        await createBucketRuleAction({
+          name: name.trim(),
+          icon: icon.trim() || "📦",
+          categoryType,
+          defaultAmount: amount,
+          dueDay: dueDay ? Number(dueDay) : null,
+          rolloverPolicy,
+          storageAccountId,
+        });
+        toast.success("Balde criado com sucesso!");
+        setShowNewBucket(false);
+        setName("");
+        setDefaultAmount("");
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Erro ao criar balde."
+        );
+      }
+    });
+  };
+
+  const handleSaveEditRule = (bucketRuleId: string) => {
+    const amount = Number(editAmount.replace(",", "."));
+    if (!Number.isFinite(amount) || amount < 0) {
+      toast.error("Informe um valor válido.");
+      return;
+    }
+    startTransition(async () => {
+      try {
+        await updateBucketRuleAction({
+          bucketRuleId,
+          defaultAmount: amount,
+          currentMonth: month,
+          currentYear: year,
+        });
+        toast.success("Balde atualizado a partir do mês atual!");
+        setEditingRuleId(null);
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Erro ao atualizar balde."
+        );
+      }
+    });
+  };
+
+  const confirmedPct =
+    summary.totalIncome > 0
+      ? Math.min(100, Math.round((summary.confirmedIncome / summary.totalIncome) * 100))
+      : 0;
+
+  return (
+    <div className="space-y-5">
+      {/* Card Resumo de Planejamento */}
+      <section className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm space-y-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-stone-600">
+            Receitas Confirmadas vs. Previstas
+          </span>
+          <span className="font-bold tabular-nums text-emerald-700">
+            {confirmedPct}%
+          </span>
+        </div>
+        <div className="h-2.5 w-full rounded-full bg-amber-100 overflow-hidden">
+          <div
+            className="h-full bg-emerald-600 rounded-full transition-all"
+            style={{ width: `${confirmedPct}%` }}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="rounded-xl bg-stone-50 p-2.5">
+            <p className="text-[11px] text-stone-500">Distribuído nos Baldes</p>
+            <p className="text-sm font-bold tabular-nums text-stone-900">
+              {formatBRL(summary.totalBudget)}
+            </p>
+          </div>
+          <div
+            className={`rounded-xl p-2.5 ${
+              summary.freeToAllocate < 0 ? "bg-red-50" : "bg-emerald-50/70"
+            }`}
+          >
+            <p className="text-[11px] text-stone-500">Livre para Alocar</p>
+            <p
+              className={`text-sm font-bold tabular-nums ${
+                summary.freeToAllocate < 0
+                  ? "text-red-700"
+                  : "text-emerald-800"
+              }`}
+            >
+              {formatBRL(summary.freeToAllocate)}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Seção Receitas */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-sm font-bold text-stone-800">Receitas do Mês</h2>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => openNewExpense({ mode: "income", month, year })}
+            className="h-8 text-xs border-emerald-200 text-emerald-700"
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Nova Receita
+          </Button>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 bg-white divide-y divide-stone-100 shadow-sm">
+          {incomes.length === 0 ? (
+            <p className="p-4 text-center text-xs text-stone-500">
+              Nenhuma receita lançada neste mês.
+            </p>
+          ) : (
+            incomes.map((inc) => (
+              <div
+                key={inc.id}
+                className="flex items-center justify-between gap-2 p-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-stone-800 truncate">
+                    {inc.description}
+                  </p>
+                  <p className="text-[11px] text-stone-500">
+                    {inc.userName} ·{" "}
+                    {inc.status === IncomeStatus.CONFIRMED ? (
+                      <span className="text-emerald-700 font-semibold">
+                        ✓ Recebido
+                      </span>
+                    ) : (
+                      <span className="text-amber-700 font-semibold">
+                        ⏱ Previsto
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-sm font-bold tabular-nums text-stone-900">
+                    {formatBRL(inc.amount)}
+                  </span>
+                  {inc.status === IncomeStatus.EXPECTED && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => handleConfirmIncome(inc.id)}
+                      className="h-7 px-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                    >
+                      <Check className="h-3.5 w-3.5 mr-1" />
+                      Confirmar
+                    </Button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleDeleteIncome(inc.id)}
+                    className="p-1 text-stone-400 hover:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Seção Regras de Baldes */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-sm font-bold text-stone-800">
+            Baldes Recorrentes
+          </h2>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setShowNewBucket((v) => !v)}
+            className="h-8 text-xs border-emerald-200 text-emerald-700"
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Novo Balde
+          </Button>
+        </div>
+
+        {showNewBucket && (
+          <form
+            onSubmit={handleCreateBucket}
+            className="rounded-2xl border border-emerald-200 bg-white p-4 space-y-3 shadow-sm"
+          >
+            <div className="grid grid-cols-4 gap-2">
+              <div>
+                <Label className="text-xs">Ícone</Label>
+                <Input value={icon} onChange={(e) => setIcon(e.target.value)} />
+              </div>
+              <div className="col-span-3">
+                <Label className="text-xs">Nome do Balde</Label>
+                <Input
+                  placeholder="Ex: Combustível"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label className="text-xs">Valor Mensal (R$)</Label>
+                <Input
+                  inputMode="decimal"
+                  placeholder="300,00"
+                  value={defaultAmount}
+                  onChange={(e) => setDefaultAmount(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Tipo</Label>
+                <select
+                  value={categoryType}
+                  onChange={(e) =>
+                    setCategoryType(e.target.value as BucketCategory)
+                  }
+                  className="w-full h-9 rounded-md border border-stone-200 px-2 text-xs"
+                >
+                  <option value={BucketCategory.VARIABLE}>Variável</option>
+                  <option value={BucketCategory.FIXED_BILL}>Conta Fixa</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label className="text-xs">Custódia</Label>
+                <select
+                  value={storageAccountId}
+                  onChange={(e) => setStorageAccountId(e.target.value)}
+                  className="w-full h-9 rounded-md border border-stone-200 px-2 text-xs"
+                >
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs">Política de Sobra</Label>
+                <select
+                  value={rolloverPolicy}
+                  onChange={(e) =>
+                    setRolloverPolicy(e.target.value as RolloverPolicy)
+                  }
+                  className="w-full h-9 rounded-md border border-stone-200 px-2 text-xs"
+                >
+                  <option value={RolloverPolicy.TRANSFER_TO_EMERGENCY}>
+                    Vai p/ Reserva
+                  </option>
+                  <option value={RolloverPolicy.ACCUMULATE}>Acumula</option>
+                </select>
+              </div>
+            </div>
+
+            {categoryType === BucketCategory.FIXED_BILL && (
+              <div>
+                <Label className="text-xs">Dia de Vencimento</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={31}
+                  placeholder="10"
+                  value={dueDay}
+                  onChange={(e) => setDueDay(e.target.value)}
+                />
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={isPending}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              Criar Balde
+            </Button>
+          </form>
+        )}
+
+        <p className="text-[11px] text-stone-500 px-1">
+          Alterações de valor valem a partir do mês atual, preservando meses
+          fechados.
+        </p>
+
+        <div className="rounded-2xl border border-stone-200/80 bg-white divide-y divide-stone-100 shadow-sm">
+          {bucketRules.map((rule) => (
+            <div key={rule.id} className="p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-stone-800 truncate">
+                    {rule.icon} {rule.name}
+                  </p>
+                  <p className="text-[11px] text-stone-500 truncate">
+                    📍 {rule.storageAccountName} ·{" "}
+                    {rule.rolloverPolicy === RolloverPolicy.ACCUMULATE
+                      ? "🔄 Acumula"
+                      : "🛡️ Vai p/ Reserva"}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-sm font-bold tabular-nums text-stone-900">
+                    {formatBRL(rule.defaultAmount)}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setEditingRuleId(
+                        editingRuleId === rule.id ? null : rule.id
+                      );
+                      setEditAmount(String(rule.defaultAmount));
+                    }}
+                    className="h-7 px-2 text-xs text-emerald-700"
+                  >
+                    Editar
+                  </Button>
+                </div>
+              </div>
+
+              {editingRuleId === rule.id && (
+                <div className="flex items-center gap-2 pt-1">
+                  <Input
+                    inputMode="decimal"
+                    value={editAmount}
+                    onChange={(e) => setEditAmount(e.target.value)}
+                    className="h-8 text-xs tabular-nums"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => handleSaveEditRule(rule.id)}
+                    className="h-8 bg-emerald-600 text-white text-xs"
+                  >
+                    Salvar
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
