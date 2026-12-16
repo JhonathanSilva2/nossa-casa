@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Household {
+  id             String           @id @default(cuid())
+  name           String           // Ex: "Nossa Casa"
+  inviteCode     String           @unique @default(cuid())
+  users          User[]
+  accounts       StorageAccount[] // Contas Correntes e Caixinhas (Custódia)
+  paymentMethods PaymentMethod[]  // Cartões de Crédito, Débito, Pix
+  bucketRules    BucketRule[]     // Regras recorrentes dos baldes
+  monthlyPlans   MonthlyBucket[]  // Snapshots mensais (Histórico Imutável)
+  incomes        Income[]
+  expenses       Expense[]
+  checklistItems ChecklistItem[]
+  createdAt      DateTime         @default(now())
+}
+
+model User {
+  id          String    @id @default(cuid())
+  name        String
+  email       String    @unique
+  avatarUrl   String?
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  incomes     Income[]
+  expenses    Expense[]
+}
+
+// Onde o dinheiro físico fica guardado (Ex: "Inter - Conta Corrente", "Nubank Jhon - Caixinha")
+model StorageAccount {
+  id             String          @id @default(cuid())
+  name           String
+  ownerName      String          // "Jhonathan", "Nathalia" ou "Conjunta"
+  householdId    String
+  household      Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  bucketRules    BucketRule[]
+  monthlyBuckets MonthlyBucket[]
+  paymentMethods PaymentMethod[]
+}
+
+// Meio usado na compra (Ex: "Débito Inter", "Cartão Crédito Nubank Jhon")
+model PaymentMethod {
+  id              String          @id @default(cuid())
+  name            String
+  type            PaymentType     // DEBIT_PIX ou CREDIT_CARD
+  closingDay      Int?            // Dia de fechamento (se for cartão)
+  dueDay          Int?            // Dia de vencimento (se for cartão)
+  linkedAccountId String?         // Conta vinculada (obrigatório para Débito/Pix)
+  linkedAccount   StorageAccount? @relation(fields: [linkedAccountId], references: [id])
+  householdId     String
+  household       Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  expenses        Expense[]
+}
+
+// Matriz Recorrente do Balde (Edições afetam apenas mês atual em diante)
+model BucketRule {
+  id               String          @id @default(cuid())
+  name             String          // Ex: "Mercado", "Pets", "Aluguel", "Reserva de Emergência"
+  icon             String
+  categoryType     BucketCategory  // VARIABLE (Carrossel) ou FIXED_BILL (Lista Contas Fixas)
+  defaultAmount    Decimal         @db.Decimal(10, 2)
+  dueDay           Int?            // Dia do vencimento (para FIXED_BILL)
+  rolloverPolicy   RolloverPolicy  // ACCUMULATE ou TRANSFER_TO_EMERGENCY
+  isEmergencyFund  Boolean         @default(false)
+  isActive         Boolean         @default(true)
+  storageAccountId String
+  storageAccount   StorageAccount  @relation(fields: [storageAccountId], references: [id])
+  householdId      String
+  household        Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  monthlyInstances MonthlyBucket[]
+}
+
+// Instância congelada de cada mês (Garante histórico imutável)
+model MonthlyBucket {
+  id               String         @id @default(cuid())
+  month            Int            // 1 a 12
+  year             Int            // Ex: 2026
+  name             String         // Snapshot do nome no mês
+  icon             String
+  categoryType     BucketCategory
+  allocatedAmount  Decimal        @db.Decimal(10, 2) // Valor orçado no mês
+  carriedOver      Decimal        @db.Decimal(10, 2) @default(0) // Sobra/dívida vinda do mês anterior
+  dueDay           Int?
+  isPaid           Boolean        @default(false) // Usado para dar baixa rápida em Contas Fixas
+  rolloverPolicy   RolloverPolicy
+  isClosed         Boolean        @default(false)
+  storageAccountId String         // Snapshot de onde estava guardado naquele mês
+  storageAccount   StorageAccount @relation(fields: [storageAccountId], references: [id])
+  bucketRuleId     String
+  bucketRule       BucketRule     @relation(fields: [bucketRuleId], references: [id])
+  householdId      String
+  household        Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  expenses         Expense[]
+
+  @@unique([bucketRuleId, month, year])
+}
+
+model Income {
+  id          String       @id @default(cuid())
+  description String       // Ex: "Salário Jhonathan", "Freela"
+  amount      Decimal      @db.Decimal(10, 2)
+  status      IncomeStatus @default(EXPECTED) // EXPECTED (Prevista) ou CONFIRMED (Recebida)
+  expectedDay Int?
+  month       Int
+  year        Int
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  householdId String
+  household   Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+}
+
+model Expense {
+  id                String          @id @default(cuid())
+  description       String
+  amount            Decimal         @db.Decimal(10, 2)
+  status            ExpenseStatus   @default(CONFIRMED) // CONFIRMED ou DRAFT (futuro webhook)
+  date              DateTime        @default(now())
+  installmentGroup  String?         // UUID que agrupa parcelas da mesma compra
+  installmentNumber Int?            // Ex: 1
+  totalInstallments Int?            // Ex: 3
+  monthlyBucketId   String          // De qual balde saiu (permite baldes diferentes por parcela)
+  monthlyBucket     MonthlyBucket   @relation(fields: [monthlyBucketId], references: [id], onDelete: Cascade)
+  paymentMethodId   String          // Como foi pago (Débito/Pix ou Cartão de Crédito)
+  paymentMethod     PaymentMethod   @relation(fields: [paymentMethodId], references: [id])
+  paidByUserId      String
+  paidByUser        User            @relation(fields: [paidByUserId], references: [id])
+  householdId       String
+  household         Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  checklistItems    ChecklistItem[] // Vínculo direto para exclusão limpa
+}
+
+// Fila automática de conciliação física entre contas/caixinhas e faturas
+model ChecklistItem {
+  id          String        @id @default(cuid())
+  title       String        // Ex: "Resgatar da Caixinha Pets → Conta Corrente"
+  subtitle    String?       // Ex: "Ref: Ração paga no débito Jhonathan"
+  amount      Decimal       @db.Decimal(10, 2)
+  type        ChecklistType // ACCOUNT_TRANSFER ou CREDIT_CARD_RESERVE
+  isCompleted Boolean       @default(false)
+  month       Int
+  year        Int
+  expenseId   String?       // Se o gasto for apagado, o item do checklist some junto
+  expense     Expense?      @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  householdId String
+  household   Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+}
+
+enum BucketCategory {
+  VARIABLE
+  FIXED_BILL
+}
+
+enum RolloverPolicy {
+  ACCUMULATE
+  TRANSFER_TO_EMERGENCY
+}
+
+enum PaymentType {
+  DEBIT_PIX
+  CREDIT_CARD
+}
+
+enum IncomeStatus {
+  EXPECTED
+  CONFIRMED
+}
+
+enum ExpenseStatus {
+  CONFIRMED
+  DRAFT
+}
+
+enum ChecklistType {
+  ACCOUNT_TRANSFER
+  CREDIT_CARD_RESERVE
+}
