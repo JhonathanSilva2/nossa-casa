@@ -12,6 +12,7 @@ import { ChecklistCard } from "@/components/dashboard/checklist-card";
 import { BucketCarousel } from "@/components/dashboard/bucket-carousel";
 import { FixedBillsList } from "@/components/dashboard/fixed-bills-list";
 import { MonthSync } from "@/components/dashboard/month-sync";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const MONTH_NAMES = [
   "Janeiro",
@@ -105,16 +106,19 @@ export default async function DashboardPage({
           </div>
         </div>
 
-        <div className="flex -space-x-2">
-          {shell.users.map((u) => (
-            <div
-              key={u.id}
-              title={u.name}
-              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#FAF9F6] bg-emerald-100 text-xs font-bold text-emerald-800"
-            >
-              {u.name.charAt(0).toUpperCase()}
-            </div>
-          ))}
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <div className="flex -space-x-2">
+            {shell.users.map((u) => (
+              <div
+                key={u.id}
+                title={u.name}
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#FAF9F6] dark:border-stone-950 bg-emerald-100 dark:bg-emerald-900 text-xs font-bold text-emerald-800 dark:text-emerald-200"
+              >
+                {u.name.charAt(0).toUpperCase()}
+              </div>
+            ))}
+          </div>
         </div>
       </header>
 
