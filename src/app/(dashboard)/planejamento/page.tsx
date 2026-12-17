@@ -31,7 +31,7 @@ export default async function PlanejamentoPage() {
         year={year}
         summary={data.summary}
         incomes={data.incomes}
-        bucketRules={shell.bucketRules}
+        bucketRules={shell.allBucketRules}
         accounts={shell.accounts}
       />
     </main>

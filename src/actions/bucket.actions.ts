@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
 import { requireHouseholdSession } from "@/lib/auth-session";
 import {
   ensureMonthlySnapshotSchema,
@@ -50,7 +52,26 @@ export async function updateBucketRuleAction(rawInput: UpdateBucketRuleInput) {
   const parsed = updateBucketRuleSchema.parse(rawInput);
   const result = await updateBucketRule(session.householdId, parsed);
 
-  revalidatePath("/");
-  revalidatePath("/planejamento");
+  revalidatePath("/", "layout");
   return { success: true, id: result.id };
+}
+
+const toggleBucketRuleActiveSchema = z.object({
+  bucketRuleId: z.string().min(1),
+  isActive: z.boolean(),
+});
+
+export async function toggleBucketRuleActiveAction(
+  rawInput: z.infer<typeof toggleBucketRuleActiveSchema>
+) {
+  const session = await requireHouseholdSession();
+  const parsed = toggleBucketRuleActiveSchema.parse(rawInput);
+
+  await prisma.bucketRule.updateMany({
+    where: { id: parsed.bucketRuleId, householdId: session.householdId },
+    data: { isActive: parsed.isActive },
+  });
+
+  revalidatePath("/", "layout");
+  return { success: true };
 }

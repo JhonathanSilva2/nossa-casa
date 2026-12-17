@@ -1,19 +1,24 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { BucketCategory, IncomeStatus, RolloverPolicy } from "@prisma/client";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useDashboard } from "@/components/dashboard/dashboard-context";
 import {
   confirmIncomeAction,
   deleteIncomeAction,
 } from "@/actions/income.actions";
 import { createBucketRuleAction } from "@/actions/config.actions";
-import { updateBucketRuleAction } from "@/actions/bucket.actions";
+import {
+  toggleBucketRuleActiveAction,
+  updateBucketRuleAction,
+} from "@/actions/bucket.actions";
 
 function formatBRL(v: number) {
   return new Intl.NumberFormat("pt-BR", {
@@ -54,11 +59,13 @@ export function PlanningClient({
     defaultAmount: number;
     dueDay: number | null;
     rolloverPolicy: RolloverPolicy;
+    isActive: boolean;
     storageAccountId: string;
     storageAccountName: string;
   }>;
   accounts: Array<{ id: string; name: string }>;
 }) {
+  const router = useRouter();
   const { openNewExpense } = useDashboard();
   const [isPending, startTransition] = useTransition();
 
@@ -128,6 +135,18 @@ export function PlanningClient({
         toast.error(
           err instanceof Error ? err.message : "Erro ao criar balde."
         );
+      }
+    });
+  };
+
+  const handleToggleActive = (bucketRuleId: string, isActive: boolean) => {
+    startTransition(async () => {
+      try {
+        await toggleBucketRuleActiveAction({ bucketRuleId, isActive });
+        toast.success(isActive ? "Balde ativado!" : "Balde inativado!");
+        router.refresh();
+      } catch {
+        toast.error("Erro ao alterar status do balde.");
       }
     });
   };
@@ -407,11 +426,21 @@ export function PlanningClient({
 
         <div className="rounded-2xl border border-stone-200/80 bg-white divide-y divide-stone-100 shadow-sm">
           {bucketRules.map((rule) => (
-            <div key={rule.id} className="p-3.5 space-y-2">
+            <div
+              key={rule.id}
+              className={`p-3.5 space-y-2 transition ${
+                rule.isActive ? "" : "opacity-55 bg-stone-50/70"
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-stone-800 truncate">
-                    {rule.icon} {rule.name}
+                    {rule.icon} {rule.name}{" "}
+                    {!rule.isActive && (
+                      <span className="ml-1 rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-medium text-stone-600">
+                        Inativo
+                      </span>
+                    )}
                   </p>
                   <p className="text-[11px] text-stone-500 truncate">
                     📍 {rule.storageAccountName} ·{" "}
@@ -439,6 +468,14 @@ export function PlanningClient({
                   >
                     Editar
                   </Button>
+                  <Switch
+                    disabled={isPending}
+                    checked={rule.isActive}
+                    onCheckedChange={(checked) =>
+                      handleToggleActive(rule.id, Boolean(checked))
+                    }
+                    aria-label={`Ativar ou inativar ${rule.name}`}
+                  />
                 </div>
               </div>
 

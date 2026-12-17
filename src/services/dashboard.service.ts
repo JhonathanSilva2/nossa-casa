@@ -41,8 +41,8 @@ export const getHouseholdShellData = cache(async (householdId: string) => {
         },
       }),
       prisma.bucketRule.findMany({
-        where: { householdId, isActive: true },
-        orderBy: [{ categoryType: "asc" }, { name: "asc" }],
+        where: { householdId },
+        orderBy: [{ isActive: "desc" }, { categoryType: "asc" }, { name: "asc" }],
         select: {
           id: true,
           name: true,
@@ -52,12 +52,27 @@ export const getHouseholdShellData = cache(async (householdId: string) => {
           dueDay: true,
           rolloverPolicy: true,
           isEmergencyFund: true,
+          isActive: true,
           storageAccountId: true,
         },
       }),
     ]);
 
   const accountNameById = new Map(accounts.map((a) => [a.id, a.name]));
+
+  const allBucketRules = bucketRules.map((r) => ({
+    id: r.id,
+    name: r.name,
+    icon: r.icon,
+    categoryType: r.categoryType,
+    defaultAmount: centsToNumber(toCents(r.defaultAmount)),
+    dueDay: r.dueDay,
+    rolloverPolicy: r.rolloverPolicy,
+    isEmergencyFund: r.isEmergencyFund,
+    isActive: r.isActive,
+    storageAccountId: r.storageAccountId,
+    storageAccountName: accountNameById.get(r.storageAccountId) ?? "",
+  }));
 
   return {
     household,
@@ -74,18 +89,8 @@ export const getHouseholdShellData = cache(async (householdId: string) => {
         ? accountNameById.get(pm.linkedAccountId) ?? null
         : null,
     })),
-    bucketRules: bucketRules.map((r) => ({
-      id: r.id,
-      name: r.name,
-      icon: r.icon,
-      categoryType: r.categoryType,
-      defaultAmount: centsToNumber(toCents(r.defaultAmount)),
-      dueDay: r.dueDay,
-      rolloverPolicy: r.rolloverPolicy,
-      isEmergencyFund: r.isEmergencyFund,
-      storageAccountId: r.storageAccountId,
-      storageAccountName: accountNameById.get(r.storageAccountId) ?? "",
-    })),
+    bucketRules: allBucketRules.filter((r) => r.isActive),
+    allBucketRules,
   };
 });
 
