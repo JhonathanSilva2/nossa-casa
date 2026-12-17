@@ -14,7 +14,6 @@ export const metadata: Metadata = {
   title: "Nossa Casa — Finanças do Casal",
   description:
     "Controle financeiro compartilhado baseado em baldes, custódia e conciliação.",
-  manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
