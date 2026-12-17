@@ -7,6 +7,10 @@ import {
   ensureMonthlySnapshot,
 } from "@/services/bucket.service";
 
+/**
+ * Dados leves do shell global (Household, Users, Accounts, PaymentMethods, BucketRules).
+ * Evita joins redundantes em StorageAccount resolvendo os nomes em memória via Map.
+ */
 export const getHouseholdShellData = cache(async (householdId: string) => {
   const [household, users, accounts, paymentMethods, bucketRules] =
     await Promise.all([
@@ -22,18 +26,38 @@ export const getHouseholdShellData = cache(async (householdId: string) => {
       prisma.storageAccount.findMany({
         where: { householdId },
         orderBy: { name: "asc" },
+        select: { id: true, name: true, ownerName: true },
       }),
       prisma.paymentMethod.findMany({
         where: { householdId },
-        include: { linkedAccount: true },
         orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          closingDay: true,
+          dueDay: true,
+          linkedAccountId: true,
+        },
       }),
       prisma.bucketRule.findMany({
         where: { householdId, isActive: true },
-        include: { storageAccount: true },
         orderBy: [{ categoryType: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          icon: true,
+          categoryType: true,
+          defaultAmount: true,
+          dueDay: true,
+          rolloverPolicy: true,
+          isEmergencyFund: true,
+          storageAccountId: true,
+        },
       }),
     ]);
+
+  const accountNameById = new Map(accounts.map((a) => [a.id, a.name]));
 
   return {
     household,
@@ -46,7 +70,9 @@ export const getHouseholdShellData = cache(async (householdId: string) => {
       closingDay: pm.closingDay,
       dueDay: pm.dueDay,
       linkedAccountId: pm.linkedAccountId,
-      linkedAccountName: pm.linkedAccount?.name ?? null,
+      linkedAccountName: pm.linkedAccountId
+        ? accountNameById.get(pm.linkedAccountId) ?? null
+        : null,
     })),
     bucketRules: bucketRules.map((r) => ({
       id: r.id,
@@ -58,51 +84,84 @@ export const getHouseholdShellData = cache(async (householdId: string) => {
       rolloverPolicy: r.rolloverPolicy,
       isEmergencyFund: r.isEmergencyFund,
       storageAccountId: r.storageAccountId,
-      storageAccountName: r.storageAccount.name,
+      storageAccountName: accountNameById.get(r.storageAccountId) ?? "",
     })),
   };
 });
 
+/**
+ * Consulta ultra-leve usada apenas pelo Layout global para popular a NewExpenseDrawer
+ * sem disparar queries de Income, ChecklistItem ou Expense em rotas como /config.
+ */
+export const getQuickBucketOptions = cache(
+  async (householdId: string, month: number, year: number) => {
+    const [shell, buckets] = await Promise.all([
+      getHouseholdShellData(householdId),
+      prisma.monthlyBucket.findMany({
+        where: { householdId, month, year },
+        select: {
+          id: true,
+          bucketRuleId: true,
+          name: true,
+          icon: true,
+          allocatedAmount: true,
+          carriedOver: true,
+          isClosed: true,
+          storageAccountId: true,
+        },
+        orderBy: [{ categoryType: "asc" }, { name: "asc" }],
+      }),
+    ]);
+
+    const accountNameById = new Map(shell.accounts.map((a) => [a.id, a.name]));
+
+    return buckets.map((b) => ({
+      id: b.id,
+      bucketRuleId: b.bucketRuleId,
+      name: b.name,
+      icon: b.icon,
+      remaining: centsToNumber(
+        toCents(b.allocatedAmount) + toCents(b.carriedOver)
+      ),
+      storageAccountName: accountNameById.get(b.storageAccountId) ?? "",
+      isClosed: b.isClosed,
+    }));
+  }
+);
+
 export const getDashboardMonthData = cache(
   async (householdId: string, month: number, year: number) => {
     const bucketInclude = {
-      storageAccount: true,
-      bucketRule: true,
       expenses: {
-        include: {
+        select: {
+          amount: true,
+          status: true,
           paidByUser: { select: { id: true, name: true } },
         },
         orderBy: { date: "desc" as const },
       },
     };
 
-    const [initialBuckets, incomes, checklistItems, activeRuleCount] =
-      await Promise.all([
-        prisma.monthlyBucket.findMany({
-          where: { householdId, month, year },
-          include: bucketInclude,
-          orderBy: [
-            { categoryType: "asc" },
-            { dueDay: "asc" },
-            { name: "asc" },
-          ],
-        }),
-        prisma.income.findMany({
-          where: { householdId, month, year },
-          include: { user: { select: { id: true, name: true } } },
-          orderBy: [{ status: "asc" }, { expectedDay: "asc" }],
-        }),
-        prisma.checklistItem.findMany({
-          where: { householdId, month, year },
-          orderBy: [{ isCompleted: "asc" }, { createdAt: "desc" }],
-        }),
-        prisma.bucketRule.count({
-          where: { householdId, isActive: true },
-        }),
-      ]);
+    const [shell, initialBuckets, incomes, checklistItems] = await Promise.all([
+      getHouseholdShellData(householdId),
+      prisma.monthlyBucket.findMany({
+        where: { householdId, month, year },
+        include: bucketInclude,
+        orderBy: [{ categoryType: "asc" }, { dueDay: "asc" }, { name: "asc" }],
+      }),
+      prisma.income.findMany({
+        where: { householdId, month, year },
+        include: { user: { select: { id: true, name: true } } },
+        orderBy: [{ status: "asc" }, { expectedDay: "asc" }],
+      }),
+      prisma.checklistItem.findMany({
+        where: { householdId, month, year },
+        orderBy: [{ isCompleted: "asc" }, { createdAt: "desc" }],
+      }),
+    ]);
 
     let buckets = initialBuckets;
-    if (buckets.length < activeRuleCount) {
+    if (buckets.length < shell.bucketRules.length) {
       await ensureMonthlySnapshot(householdId, month, year);
       buckets = await prisma.monthlyBucket.findMany({
         where: { householdId, month, year },
@@ -111,89 +170,99 @@ export const getDashboardMonthData = cache(
       });
     }
 
-  let totalBudgetCents = 0;
-  let totalSpentCents = 0;
-
-  const formattedBuckets = buckets.map((b) => {
-    const balance = calculateBucketBalance(
-      b.allocatedAmount,
-      b.carriedOver,
-      b.expenses
+    const accountNameById = new Map(shell.accounts.map((a) => [a.id, a.name]));
+    const emergencyRuleIds = new Set(
+      shell.bucketRules.filter((r) => r.isEmergencyFund).map((r) => r.id)
     );
-    totalBudgetCents += balance.totalBudgetCents;
-    totalSpentCents += balance.spentCents;
 
-    const latestConfirmed = b.expenses.find(
-      (e) => e.status === ExpenseStatus.CONFIRMED
+    let totalBudgetCents = 0;
+    let totalSpentCents = 0;
+
+    const formattedBuckets = buckets.map((b) => {
+      const balance = calculateBucketBalance(
+        b.allocatedAmount,
+        b.carriedOver,
+        b.expenses
+      );
+      totalBudgetCents += balance.totalBudgetCents;
+      totalSpentCents += balance.spentCents;
+
+      const latestConfirmed = b.expenses.find(
+        (e) => e.status === ExpenseStatus.CONFIRMED
+      );
+
+      return {
+        id: b.id,
+        bucketRuleId: b.bucketRuleId,
+        month: b.month,
+        year: b.year,
+        name: b.name,
+        icon: b.icon,
+        categoryType: b.categoryType,
+        allocatedAmount: centsToNumber(balance.allocatedCents),
+        carriedOver: centsToNumber(balance.carriedOverCents),
+        totalBudget: centsToNumber(balance.totalBudgetCents),
+        spent: centsToNumber(balance.spentCents),
+        remaining: centsToNumber(balance.remainingCents),
+        usagePercent: balance.usagePercent,
+        isWarning: balance.isWarning,
+        isOverBudget: balance.isOverBudget,
+        dueDay: b.dueDay,
+        isPaid:
+          b.isPaid ||
+          (b.categoryType === "FIXED_BILL" &&
+            balance.spentCents >= balance.totalBudgetCents &&
+            balance.totalBudgetCents > 0),
+        paidByName: latestConfirmed?.paidByUser.name ?? null,
+        rolloverPolicy: b.rolloverPolicy,
+        isClosed: b.isClosed,
+        isEmergencyFund: emergencyRuleIds.has(b.bucketRuleId),
+        storageAccountId: b.storageAccountId,
+        storageAccountName: accountNameById.get(b.storageAccountId) ?? "",
+      };
+    });
+
+    const confirmedIncomeCents = incomes
+      .filter((i) => i.status === IncomeStatus.CONFIRMED)
+      .reduce((acc, i) => acc + toCents(i.amount), 0);
+
+    const totalIncomeCents = incomes.reduce(
+      (acc, i) => acc + toCents(i.amount),
+      0
     );
 
     return {
-      id: b.id,
-      bucketRuleId: b.bucketRuleId,
-      month: b.month,
-      year: b.year,
-      name: b.name,
-      icon: b.icon,
-      categoryType: b.categoryType,
-      allocatedAmount: centsToNumber(balance.allocatedCents),
-      carriedOver: centsToNumber(balance.carriedOverCents),
-      totalBudget: centsToNumber(balance.totalBudgetCents),
-      spent: centsToNumber(balance.spentCents),
-      remaining: centsToNumber(balance.remainingCents),
-      usagePercent: balance.usagePercent,
-      isWarning: balance.isWarning,
-      isOverBudget: balance.isOverBudget,
-      dueDay: b.dueDay,
-      isPaid: b.isPaid || (b.categoryType === "FIXED_BILL" && balance.spentCents >= balance.totalBudgetCents && balance.totalBudgetCents > 0),
-      paidByName: latestConfirmed?.paidByUser.name ?? null,
-      rolloverPolicy: b.rolloverPolicy,
-      isClosed: b.isClosed,
-      isEmergencyFund: b.bucketRule.isEmergencyFund,
-      storageAccountId: b.storageAccountId,
-      storageAccountName: b.storageAccount.name,
+      month,
+      year,
+      summary: {
+        availableToSpend: centsToNumber(totalBudgetCents - totalSpentCents),
+        totalBudget: centsToNumber(totalBudgetCents),
+        totalSpent: centsToNumber(totalSpentCents),
+        confirmedIncome: centsToNumber(confirmedIncomeCents),
+        totalIncome: centsToNumber(totalIncomeCents),
+        freeToAllocate: centsToNumber(totalIncomeCents - totalBudgetCents),
+      },
+      buckets: formattedBuckets,
+      incomes: incomes.map((i) => ({
+        id: i.id,
+        description: i.description,
+        amount: centsToNumber(toCents(i.amount)),
+        status: i.status,
+        expectedDay: i.expectedDay,
+        userId: i.userId,
+        userName: i.user.name,
+      })),
+      checklistItems: checklistItems.map((c) => ({
+        id: c.id,
+        title: c.title,
+        subtitle: c.subtitle,
+        amount: centsToNumber(toCents(c.amount)),
+        type: c.type,
+        isCompleted: c.isCompleted,
+      })),
     };
-  });
-
-  const confirmedIncomeCents = incomes
-    .filter((i) => i.status === IncomeStatus.CONFIRMED)
-    .reduce((acc, i) => acc + toCents(i.amount), 0);
-
-  const totalIncomeCents = incomes.reduce(
-    (acc, i) => acc + toCents(i.amount),
-    0
-  );
-
-  return {
-    month,
-    year,
-    summary: {
-      availableToSpend: centsToNumber(totalBudgetCents - totalSpentCents),
-      totalBudget: centsToNumber(totalBudgetCents),
-      totalSpent: centsToNumber(totalSpentCents),
-      confirmedIncome: centsToNumber(confirmedIncomeCents),
-      totalIncome: centsToNumber(totalIncomeCents),
-      freeToAllocate: centsToNumber(totalIncomeCents - totalBudgetCents),
-    },
-    buckets: formattedBuckets,
-    incomes: incomes.map((i) => ({
-      id: i.id,
-      description: i.description,
-      amount: centsToNumber(toCents(i.amount)),
-      status: i.status,
-      expectedDay: i.expectedDay,
-      userId: i.userId,
-      userName: i.user.name,
-    })),
-    checklistItems: checklistItems.map((c) => ({
-      id: c.id,
-      title: c.title,
-      subtitle: c.subtitle,
-      amount: centsToNumber(toCents(c.amount)),
-      type: c.type,
-      isCompleted: c.isCompleted,
-    })),
-  };
-});
+  }
+);
 
 export async function getMonthExpensesHistory(
   householdId: string,

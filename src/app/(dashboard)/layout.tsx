@@ -1,8 +1,8 @@
 import React from "react";
 import { requireHouseholdSession } from "@/lib/auth-session";
 import {
-  getDashboardMonthData,
   getHouseholdShellData,
+  getQuickBucketOptions,
 } from "@/services/dashboard.service";
 import { DashboardProvider } from "@/components/dashboard/dashboard-context";
 import { BottomNav } from "@/components/dashboard/bottom-nav";
@@ -19,20 +19,10 @@ export default async function DashboardLayout({
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
-  const [shell, initialMonthData] = await Promise.all([
+  const [shell, initialBuckets] = await Promise.all([
     getHouseholdShellData(session.householdId),
-    getDashboardMonthData(session.householdId, currentMonth, currentYear),
+    getQuickBucketOptions(session.householdId, currentMonth, currentYear),
   ]);
-
-  const initialBuckets = initialMonthData.buckets.map((b) => ({
-    id: b.id,
-    bucketRuleId: b.bucketRuleId,
-    name: b.name,
-    icon: b.icon,
-    remaining: b.remaining,
-    storageAccountName: b.storageAccountName,
-    isClosed: b.isClosed,
-  }));
 
   return (
     <DashboardProvider
