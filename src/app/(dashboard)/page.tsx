@@ -82,23 +82,23 @@ export default async function DashboardPage({
       {/* Cabeçalho */}
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             {shell.household?.name ?? "Nossa Casa"}
           </p>
           <div className="flex items-center gap-1.5 mt-0.5">
             <Link
               href={`/?month=${prev.month}&year=${prev.year}`}
-              className="rounded-full p-1 text-stone-500 hover:bg-stone-200/70"
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted"
               aria-label="Mês anterior"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
-            <h1 className="text-base font-bold text-stone-900">
+            <h1 className="text-base font-bold text-foreground">
               {MONTH_NAMES[month - 1]} {year}
             </h1>
             <Link
               href={`/?month=${next.month}&year=${next.year}`}
-              className="rounded-full p-1 text-stone-500 hover:bg-stone-200/70"
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted"
               aria-label="Próximo mês"
             >
               <ChevronRight className="h-4 w-4" />
@@ -113,7 +113,7 @@ export default async function DashboardPage({
               <div
                 key={u.id}
                 title={u.name}
-                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#FAF9F6] dark:border-stone-950 bg-emerald-100 dark:bg-emerald-900 text-xs font-bold text-emerald-800 dark:text-emerald-200"
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-background bg-emerald-100 dark:bg-emerald-950 text-xs font-bold text-emerald-800 dark:text-emerald-300"
               >
                 {u.name.charAt(0).toUpperCase()}
               </div>
@@ -123,35 +123,41 @@ export default async function DashboardPage({
       </header>
 
       {/* Card de Resumo do Mês */}
-      <section className="rounded-2xl border border-amber-200/60 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 p-5 shadow-sm space-y-3">
+      <section className="rounded-2xl border border-amber-200/70 dark:border-emerald-800/40 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/50 dark:from-emerald-950/60 dark:via-[#151A22] dark:to-teal-950/40 p-5 shadow-sm space-y-3">
         <div>
-          <p className="text-xs font-medium text-stone-500">
+          <p className="text-xs font-medium text-muted-foreground">
             Disponível para gastar
           </p>
           <p
             className={`text-3xl font-extrabold tabular-nums tracking-tight mt-0.5 ${
               data.summary.availableToSpend < 0
-                ? "text-red-600"
-                : "text-stone-900"
+                ? "text-red-600 dark:text-red-400"
+                : "text-foreground"
             }`}
           >
             {formatBRL(data.summary.availableToSpend)}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-stone-600 tabular-nums">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
           <span>
-            Orçado: <strong>{formatBRL(data.summary.totalBudget)}</strong>
+            Orçado:{" "}
+            <strong className="text-foreground">
+              {formatBRL(data.summary.totalBudget)}
+            </strong>
           </span>
           <span>·</span>
           <span>
-            Gasto Real: <strong>{formatBRL(data.summary.totalSpent)}</strong>
+            Gasto Real:{" "}
+            <strong className="text-foreground">
+              {formatBRL(data.summary.totalSpent)}
+            </strong>
           </span>
         </div>
 
-        <div className="inline-flex items-center rounded-full bg-white/90 border border-stone-200/80 px-3 py-1 text-[11px] font-medium text-stone-700 tabular-nums">
+        <div className="inline-flex items-center rounded-full bg-card/90 border border-border px-3 py-1 text-[11px] font-medium text-muted-foreground tabular-nums">
           Receitas Confirmadas:{" "}
-          <strong className="ml-1 text-emerald-700">
+          <strong className="ml-1 text-emerald-600 dark:text-emerald-400">
             {formatBRL(data.summary.confirmedIncome)}
           </strong>{" "}
           / {formatBRL(data.summary.totalIncome)}

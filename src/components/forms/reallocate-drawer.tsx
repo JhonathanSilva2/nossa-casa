@@ -67,7 +67,7 @@ export function ReallocateDrawer() {
 
   return (
     <Drawer open={isReallocateOpen} onOpenChange={setReallocateOpen}>
-      <DrawerContent className="max-w-md mx-auto bg-white">
+      <DrawerContent className="max-w-md mx-auto bg-card">
         <DrawerHeader>
           <DrawerTitle className="text-center text-base">
             Remanejar Saldo entre Baldes
@@ -75,11 +75,11 @@ export function ReallocateDrawer() {
         </DrawerHeader>
         <form onSubmit={handleSubmit} className="px-4 pb-6 space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs text-stone-500">Tirar de qual balde?</Label>
+            <Label className="text-xs text-muted-foreground">Tirar de qual balde?</Label>
             <select
               value={fromId}
               onChange={(e) => setFromId(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm"
+              className="w-full rounded-xl border border-border bg-muted p-2.5 text-sm"
             >
               {openBuckets.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -90,11 +90,11 @@ export function ReallocateDrawer() {
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-stone-500">Enviar para qual balde?</Label>
+            <Label className="text-xs text-muted-foreground">Enviar para qual balde?</Label>
             <select
               value={toId}
               onChange={(e) => setToId(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm"
+              className="w-full rounded-xl border border-border bg-muted p-2.5 text-sm"
             >
               {openBuckets.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -105,7 +105,7 @@ export function ReallocateDrawer() {
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-stone-500">Valor (R$)</Label>
+            <Label className="text-xs text-muted-foreground">Valor (R$)</Label>
             <Input
               type="text"
               inputMode="decimal"

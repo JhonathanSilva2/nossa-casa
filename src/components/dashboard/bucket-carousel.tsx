@@ -33,12 +33,12 @@ export function BucketCarousel({
   return (
     <section className="space-y-2.5">
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-sm font-bold text-stone-800">
+        <h2 className="text-sm font-bold text-foreground">
           Orçamentos Recorrentes
         </h2>
         <Link
           href="/planejamento"
-          className="text-xs font-semibold text-emerald-700 hover:underline"
+          className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
         >
           Ver todos
         </Link>
@@ -56,17 +56,17 @@ export function BucketCarousel({
           return (
             <div
               key={b.id}
-              className="snap-start shrink-0 w-[44vw] min-w-[168px] max-w-[190px] rounded-2xl border border-stone-200/80 bg-white p-3.5 shadow-sm flex flex-col justify-between gap-2.5"
+              className="snap-start shrink-0 w-[44vw] min-w-[168px] max-w-[190px] rounded-2xl border border-border bg-card p-3.5 shadow-sm flex flex-col justify-between gap-2.5"
             >
               <div className="flex items-center gap-1.5">
                 <span className="text-lg">{b.icon}</span>
-                <h3 className="text-sm font-bold text-stone-800 truncate">
+                <h3 className="text-sm font-bold text-foreground truncate">
                   {b.name}
                 </h3>
               </div>
 
               <div className="space-y-1.5">
-                <div className="h-2 w-full rounded-full bg-stone-100 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${barColor}`}
                     style={{ width: `${clampedPercent}%` }}
@@ -75,24 +75,26 @@ export function BucketCarousel({
                 <div>
                   <p
                     className={`text-sm font-bold tabular-nums ${
-                      b.isOverBudget ? "text-red-600" : "text-stone-900"
+                      b.isOverBudget
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-foreground"
                     }`}
                   >
                     {b.isOverBudget
                       ? `Estourou ${formatBRL(Math.abs(b.remaining))}`
                       : `Resta ${formatBRL(b.remaining)}`}
                   </p>
-                  <p className="text-[11px] tabular-nums text-stone-500">
+                  <p className="text-[11px] tabular-nums text-muted-foreground">
                     {formatBRL(b.spent)} / {formatBRL(b.totalBudget)}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-1 pt-1 border-t border-stone-100">
-                <p className="text-[10px] text-stone-500 truncate">
+              <div className="space-y-1 pt-1 border-t border-border/60">
+                <p className="text-[10px] text-muted-foreground truncate">
                   📍 {b.storageAccountName}
                 </p>
-                <span className="inline-block rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-600">
+                <span className="inline-block rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                   {b.rolloverPolicy === RolloverPolicy.ACCUMULATE
                     ? "🔄 Acumula"
                     : "🛡️ Vai p/ Reserva"}

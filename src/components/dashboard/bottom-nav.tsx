@@ -26,7 +26,9 @@ export function BottomNav({ householdId }: { householdId: string }) {
         href={href}
         prefetch={true}
         className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition ${
-          active ? "text-emerald-700" : "text-stone-400 hover:text-stone-600"
+          active
+            ? "text-emerald-600 dark:text-emerald-400"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         <Icon className={`h-5 w-5 ${active ? "stroke-[2.25]" : ""}`} />
@@ -36,7 +38,7 @@ export function BottomNav({ householdId }: { householdId: string }) {
   };
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-md grid-cols-5 items-center px-2">
         {navItem("/", "Painel", LayoutGrid)}
         {navItem("/historico", "Histórico", History)}
@@ -46,7 +48,7 @@ export function BottomNav({ householdId }: { householdId: string }) {
             type="button"
             onClick={() => openNewExpense({ mode: "expense" })}
             aria-label="Novo Lançamento"
-            className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-[#FAF9F6] active:scale-95 transition"
+            className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 dark:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 ring-4 ring-background active:scale-95 transition"
           >
             <Plus className="h-7 w-7 stroke-[2.5]" />
           </button>

@@ -30,7 +30,7 @@ export default async function DashboardLayout({
       initialYear={currentYear}
       initialBuckets={initialBuckets}
     >
-      <div className="mx-auto min-h-screen max-w-md bg-[#FAF9F6] dark:bg-stone-950 pb-24">
+      <div className="mx-auto min-h-screen max-w-md bg-background pb-24">
         {children}
       </div>
 

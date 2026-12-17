@@ -194,7 +194,7 @@ export function HistoryClient({
           className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold border ${
             selectedUser === "ALL" && selectedBucket === "ALL"
               ? "bg-emerald-600 text-white border-emerald-600"
-              : "bg-white text-stone-600 border-stone-200"
+              : "bg-card text-muted-foreground border-border"
           }`}
         >
           Todos
@@ -210,7 +210,7 @@ export function HistoryClient({
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold border ${
               selectedUser === u.id
                 ? "bg-emerald-600 text-white border-emerald-600"
-                : "bg-white text-stone-600 border-stone-200"
+                : "bg-card text-muted-foreground border-border"
             }`}
           >
             {u.name}
@@ -227,7 +227,7 @@ export function HistoryClient({
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold border ${
               selectedBucket === b.name
                 ? "bg-emerald-600 text-white border-emerald-600"
-                : "bg-white text-stone-600 border-stone-200"
+                : "bg-card text-muted-foreground border-border"
             }`}
           >
             {b.icon} {b.name}
@@ -237,31 +237,31 @@ export function HistoryClient({
 
       {/* Lista agrupada por data */}
       {grouped.length === 0 ? (
-        <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
           Nenhum lançamento encontrado neste mês.
         </div>
       ) : (
         <div className="space-y-4">
           {grouped.map(([dateLabel, items]) => (
             <div key={dateLabel} className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-stone-400 px-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">
                 {dateLabel}
               </p>
-              <div className="rounded-2xl border border-stone-200/80 bg-white divide-y divide-stone-100 shadow-sm overflow-hidden">
+              <div className="rounded-2xl border border-border bg-card divide-y divide-border/60 shadow-sm overflow-hidden">
                 {items.map((item) => (
                   <div
                     key={item.id}
                     className="flex items-center justify-between gap-2 p-3.5"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-lg">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-lg">
                         {item.bucketIcon}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-stone-800 truncate">
+                        <p className="text-sm font-semibold text-foreground truncate">
                           {item.description}
                         </p>
-                        <p className="text-[11px] text-stone-500 truncate">
+                        <p className="text-[11px] text-muted-foreground truncate">
                           {item.bucketName} · {item.paymentMethodName} ·{" "}
                           {item.paidByUserName}
                         </p>
@@ -269,7 +269,7 @@ export function HistoryClient({
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-sm font-bold tabular-nums text-stone-900 mr-1">
+                      <span className="text-sm font-bold tabular-nums text-foreground mr-1">
                         {formatBRL(item.amount)}
                       </span>
                       {!item.isBucketClosed && (
@@ -278,7 +278,7 @@ export function HistoryClient({
                             type="button"
                             onClick={() => openEdit(item)}
                             aria-label="Editar lançamento"
-                            className="rounded-lg p-1.5 text-stone-400 hover:bg-emerald-50 hover:text-emerald-700 transition"
+                            className="rounded-lg p-1.5 text-muted-foreground hover:bg-emerald-50 dark:bg-emerald-950/50 hover:text-emerald-700 dark:text-emerald-400 transition"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -286,7 +286,7 @@ export function HistoryClient({
                             type="button"
                             onClick={() => setConfirmItem(item)}
                             aria-label="Excluir lançamento"
-                            className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 transition"
+                            className="rounded-lg p-1.5 text-muted-foreground hover:bg-red-50 dark:bg-red-950/40 hover:text-red-600 transition"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -308,7 +308,7 @@ export function HistoryClient({
           if (!open) setEditingItem(null);
         }}
       >
-        <DrawerContent className="flex flex-col max-h-[88dvh] max-w-md mx-auto bg-white">
+        <DrawerContent className="flex flex-col max-h-[88dvh] max-w-md mx-auto bg-card">
           <DrawerHeader className="shrink-0 pb-2">
             <DrawerTitle className="text-center text-base font-semibold">
               Editar Gasto
@@ -321,7 +321,7 @@ export function HistoryClient({
           >
             <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
               <div className="space-y-1">
-                <Label className="text-xs text-stone-500">Descrição</Label>
+                <Label className="text-xs text-muted-foreground">Descrição</Label>
                 <Input
                   maxLength={160}
                   value={editDesc}
@@ -331,7 +331,7 @@ export function HistoryClient({
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs text-stone-500">Valor (R$)</Label>
+                  <Label className="text-xs text-muted-foreground">Valor (R$)</Label>
                   <Input
                     inputMode="decimal"
                     value={editAmount}
@@ -340,7 +340,7 @@ export function HistoryClient({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-stone-500">Data</Label>
+                  <Label className="text-xs text-muted-foreground">Data</Label>
                   <Input
                     type="date"
                     value={editDate}
@@ -350,11 +350,11 @@ export function HistoryClient({
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs text-stone-500">Balde</Label>
+                <Label className="text-xs text-muted-foreground">Balde</Label>
                 <select
                   value={editBucketId}
                   onChange={(e) => setEditBucketId(e.target.value)}
-                  className="w-full h-10 rounded-md border border-stone-200 bg-stone-50 px-2.5 text-sm"
+                  className="w-full h-10 rounded-md border border-border bg-muted px-2.5 text-sm"
                 >
                   {buckets.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -366,13 +366,13 @@ export function HistoryClient({
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs text-stone-500">
+                  <Label className="text-xs text-muted-foreground">
                     Meio de Pagamento
                   </Label>
                   <select
                     value={editPaymentId}
                     onChange={(e) => setEditPaymentId(e.target.value)}
-                    className="w-full h-10 rounded-md border border-stone-200 bg-stone-50 px-2 text-xs"
+                    className="w-full h-10 rounded-md border border-border bg-muted px-2 text-xs"
                   >
                     {paymentMethods.map((pm) => (
                       <option key={pm.id} value={pm.id}>
@@ -383,11 +383,11 @@ export function HistoryClient({
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs text-stone-500">Quem pagou?</Label>
+                  <Label className="text-xs text-muted-foreground">Quem pagou?</Label>
                   <select
                     value={editUserId}
                     onChange={(e) => setEditUserId(e.target.value)}
-                    className="w-full h-10 rounded-md border border-stone-200 bg-stone-50 px-2 text-xs"
+                    className="w-full h-10 rounded-md border border-border bg-muted px-2 text-xs"
                   >
                     {users.map((u) => (
                       <option key={u.id} value={u.id}>
@@ -399,7 +399,7 @@ export function HistoryClient({
               </div>
             </div>
 
-            <div className="shrink-0 border-t border-stone-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="shrink-0 border-t border-border/60 bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <Button
                 type="submit"
                 disabled={isPending}
@@ -415,12 +415,12 @@ export function HistoryClient({
       {/* Confirmação de exclusão */}
       {confirmItem && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 space-y-4 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-card p-5 space-y-4 shadow-xl">
             <div>
-              <h3 className="text-base font-bold text-stone-900">
+              <h3 className="text-base font-bold text-foreground">
                 Excluir lançamento?
               </h3>
-              <p className="text-xs text-stone-500 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {confirmItem.description} ({formatBRL(confirmItem.amount)}) — o
                 saldo do balde e o checklist vinculado serão revertidos.
               </p>
@@ -445,7 +445,7 @@ export function HistoryClient({
                   disabled={isPending}
                   onClick={() => handleDelete(confirmItem.id, true)}
                   variant="outline"
-                  className="w-full border-red-200 text-red-700 hover:bg-red-50"
+                  className="w-full border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50"
                 >
                   Apagar todas as {confirmItem.totalInstallments} parcelas
                 </Button>

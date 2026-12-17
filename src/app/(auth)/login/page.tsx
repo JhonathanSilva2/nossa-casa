@@ -35,16 +35,16 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#FAF9F6] px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-5">
+    <main className="min-h-screen flex items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-sm space-y-5">
         <div className="text-center space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             Nossa Casa
           </p>
-          <h1 className="text-xl font-bold text-stone-900">
+          <h1 className="text-xl font-bold text-foreground">
             Finanças do Casal
           </h1>
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-muted-foreground">
             Entre com seu e-mail para sincronizar em tempo real.
           </p>
         </div>

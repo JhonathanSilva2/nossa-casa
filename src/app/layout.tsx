@@ -41,7 +41,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${plusJakarta.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#FAF9F6] text-stone-900 dark:bg-stone-950 dark:text-stone-100 overscroll-y-contain selection:bg-emerald-100 dark:selection:bg-emerald-900">
+      <body className="min-h-full bg-background text-foreground overscroll-y-contain selection:bg-emerald-100 dark:selection:bg-emerald-900">
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

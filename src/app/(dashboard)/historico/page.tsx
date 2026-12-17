@@ -49,12 +49,12 @@ export default async function HistoricoPage({
     <main className="px-4 pt-5 space-y-4">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             Extrato
           </p>
-          <h1 className="text-lg font-bold text-stone-900">Histórico</h1>
+          <h1 className="text-lg font-bold text-foreground">Histórico</h1>
         </div>
-        <div className="flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700">
+        <div className="flex items-center gap-1 rounded-full border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground/90">
           <Link href={`/historico?month=${prev.month}&year=${prev.year}`}>
             <ChevronLeft className="h-4 w-4" />
           </Link>

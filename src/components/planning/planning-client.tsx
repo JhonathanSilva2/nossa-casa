@@ -183,12 +183,12 @@ export function PlanningClient({
   return (
     <div className="space-y-5">
       {/* Card Resumo de Planejamento */}
-      <section className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm space-y-3">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm space-y-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-stone-600">
+          <span className="font-semibold text-muted-foreground">
             Receitas Confirmadas vs. Previstas
           </span>
-          <span className="font-bold tabular-nums text-emerald-700">
+          <span className="font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
             {confirmedPct}%
           </span>
         </div>
@@ -199,23 +199,23 @@ export function PlanningClient({
           />
         </div>
         <div className="grid grid-cols-2 gap-3 pt-1">
-          <div className="rounded-xl bg-stone-50 p-2.5">
-            <p className="text-[11px] text-stone-500">Distribuído nos Baldes</p>
-            <p className="text-sm font-bold tabular-nums text-stone-900">
+          <div className="rounded-xl bg-muted p-2.5">
+            <p className="text-[11px] text-muted-foreground">Distribuído nos Baldes</p>
+            <p className="text-sm font-bold tabular-nums text-foreground">
               {formatBRL(summary.totalBudget)}
             </p>
           </div>
           <div
             className={`rounded-xl p-2.5 ${
-              summary.freeToAllocate < 0 ? "bg-red-50" : "bg-emerald-50/70"
+              summary.freeToAllocate < 0 ? "bg-red-50" : "bg-emerald-50/70 dark:bg-emerald-950/50"
             }`}
           >
-            <p className="text-[11px] text-stone-500">Livre para Alocar</p>
+            <p className="text-[11px] text-muted-foreground">Livre para Alocar</p>
             <p
               className={`text-sm font-bold tabular-nums ${
                 summary.freeToAllocate < 0
-                  ? "text-red-700"
-                  : "text-emerald-800"
+                  ? "text-red-700 dark:text-red-400"
+                  : "text-emerald-800 dark:text-emerald-300"
               }`}
             >
               {formatBRL(summary.freeToAllocate)}
@@ -227,22 +227,22 @@ export function PlanningClient({
       {/* Seção Receitas */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-bold text-stone-800">Receitas do Mês</h2>
+          <h2 className="text-sm font-bold text-foreground">Receitas do Mês</h2>
           <Button
             type="button"
             size="sm"
             variant="outline"
             onClick={() => openNewExpense({ mode: "income", month, year })}
-            className="h-8 text-xs border-emerald-200 text-emerald-700"
+            className="h-8 text-xs border-emerald-200 text-emerald-700 dark:text-emerald-400"
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
             Nova Receita
           </Button>
         </div>
 
-        <div className="rounded-2xl border border-stone-200/80 bg-white divide-y divide-stone-100 shadow-sm">
+        <div className="rounded-2xl border border-border bg-card divide-y divide-border/60 shadow-sm">
           {incomes.length === 0 ? (
-            <p className="p-4 text-center text-xs text-stone-500">
+            <p className="p-4 text-center text-xs text-muted-foreground">
               Nenhuma receita lançada neste mês.
             </p>
           ) : (
@@ -252,17 +252,17 @@ export function PlanningClient({
                 className="flex items-center justify-between gap-2 p-3.5"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-stone-800 truncate">
+                  <p className="text-sm font-semibold text-foreground truncate">
                     {inc.description}
                   </p>
-                  <p className="text-[11px] text-stone-500">
+                  <p className="text-[11px] text-muted-foreground">
                     {inc.userName} ·{" "}
                     {inc.status === IncomeStatus.CONFIRMED ? (
-                      <span className="text-emerald-700 font-semibold">
+                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                         ✓ Recebido
                       </span>
                     ) : (
-                      <span className="text-amber-700 font-semibold">
+                      <span className="text-amber-700 dark:text-amber-400 font-semibold">
                         ⏱ Previsto
                       </span>
                     )}
@@ -270,7 +270,7 @@ export function PlanningClient({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-bold tabular-nums text-stone-900">
+                  <span className="text-sm font-bold tabular-nums text-foreground">
                     {formatBRL(inc.amount)}
                   </span>
                   {inc.status === IncomeStatus.EXPECTED && (
@@ -289,7 +289,7 @@ export function PlanningClient({
                     type="button"
                     disabled={isPending}
                     onClick={() => handleDeleteIncome(inc.id)}
-                    className="p-1 text-stone-400 hover:text-red-600"
+                    className="p-1 text-muted-foreground hover:text-red-600"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -303,7 +303,7 @@ export function PlanningClient({
       {/* Seção Regras de Baldes */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-bold text-stone-800">
+          <h2 className="text-sm font-bold text-foreground">
             Baldes Recorrentes
           </h2>
           <Button
@@ -311,7 +311,7 @@ export function PlanningClient({
             size="sm"
             variant="outline"
             onClick={() => setShowNewBucket((v) => !v)}
-            className="h-8 text-xs border-emerald-200 text-emerald-700"
+            className="h-8 text-xs border-emerald-200 text-emerald-700 dark:text-emerald-400"
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
             Novo Balde
@@ -321,7 +321,7 @@ export function PlanningClient({
         {showNewBucket && (
           <form
             onSubmit={handleCreateBucket}
-            className="rounded-2xl border border-emerald-200 bg-white p-4 space-y-3 shadow-sm"
+            className="rounded-2xl border border-emerald-200 bg-card p-4 space-y-3 shadow-sm"
           >
             <div className="grid grid-cols-4 gap-2">
               <div>
@@ -355,7 +355,7 @@ export function PlanningClient({
                   onChange={(e) =>
                     setCategoryType(e.target.value as BucketCategory)
                   }
-                  className="w-full h-9 rounded-md border border-stone-200 px-2 text-xs"
+                  className="w-full h-9 rounded-md border border-border px-2 text-xs"
                 >
                   <option value={BucketCategory.VARIABLE}>Variável</option>
                   <option value={BucketCategory.FIXED_BILL}>Conta Fixa</option>
@@ -369,7 +369,7 @@ export function PlanningClient({
                 <select
                   value={storageAccountId}
                   onChange={(e) => setStorageAccountId(e.target.value)}
-                  className="w-full h-9 rounded-md border border-stone-200 px-2 text-xs"
+                  className="w-full h-9 rounded-md border border-border px-2 text-xs"
                 >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -385,7 +385,7 @@ export function PlanningClient({
                   onChange={(e) =>
                     setRolloverPolicy(e.target.value as RolloverPolicy)
                   }
-                  className="w-full h-9 rounded-md border border-stone-200 px-2 text-xs"
+                  className="w-full h-9 rounded-md border border-border px-2 text-xs"
                 >
                   <option value={RolloverPolicy.TRANSFER_TO_EMERGENCY}>
                     Vai p/ Reserva
@@ -419,30 +419,30 @@ export function PlanningClient({
           </form>
         )}
 
-        <p className="text-[11px] text-stone-500 px-1">
+        <p className="text-[11px] text-muted-foreground px-1">
           Alterações de valor valem a partir do mês atual, preservando meses
           fechados.
         </p>
 
-        <div className="rounded-2xl border border-stone-200/80 bg-white divide-y divide-stone-100 shadow-sm">
+        <div className="rounded-2xl border border-border bg-card divide-y divide-border/60 shadow-sm">
           {bucketRules.map((rule) => (
             <div
               key={rule.id}
               className={`p-3.5 space-y-2 transition ${
-                rule.isActive ? "" : "opacity-55 bg-stone-50/70"
+                rule.isActive ? "" : "opacity-55 bg-muted/70"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-stone-800 truncate">
+                  <p className="text-sm font-semibold text-foreground truncate">
                     {rule.icon} {rule.name}{" "}
                     {!rule.isActive && (
-                      <span className="ml-1 rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-medium text-stone-600">
+                      <span className="ml-1 rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                         Inativo
                       </span>
                     )}
                   </p>
-                  <p className="text-[11px] text-stone-500 truncate">
+                  <p className="text-[11px] text-muted-foreground truncate">
                     📍 {rule.storageAccountName} ·{" "}
                     {rule.rolloverPolicy === RolloverPolicy.ACCUMULATE
                       ? "🔄 Acumula"
@@ -451,7 +451,7 @@ export function PlanningClient({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-bold tabular-nums text-stone-900">
+                  <span className="text-sm font-bold tabular-nums text-foreground">
                     {formatBRL(rule.defaultAmount)}
                   </span>
                   <Button
@@ -464,7 +464,7 @@ export function PlanningClient({
                       );
                       setEditAmount(String(rule.defaultAmount));
                     }}
-                    className="h-7 px-2 text-xs text-emerald-700"
+                    className="h-7 px-2 text-xs text-emerald-700 dark:text-emerald-400"
                   >
                     Editar
                   </Button>

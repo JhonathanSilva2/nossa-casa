@@ -150,13 +150,13 @@ export function ConfigClient({
   return (
     <div className="space-y-5">
       {/* Casal / Nossa Casa */}
-      <section className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm space-y-3">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-stone-900">
+            <h2 className="text-sm font-bold text-foreground">
               {household?.name ?? "Nossa Casa"}
             </h2>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-muted-foreground">
               {users.map((u) => u.name).join(" & ")}
             </p>
           </div>
@@ -174,20 +174,20 @@ export function ConfigClient({
       </section>
 
       {/* Contas & Caixinhas */}
-      <section className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm space-y-3">
-        <h2 className="text-sm font-bold text-stone-900">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-foreground">
           Contas & Caixinhas (Custódia)
         </h2>
 
-        <div className="divide-y divide-stone-100">
+        <div className="divide-y divide-border/60">
           {accounts.map((a) => (
             <div
               key={a.id}
               className="flex items-center justify-between py-2 text-sm"
             >
               <div>
-                <p className="font-medium text-stone-800">{a.name}</p>
-                <p className="text-[11px] text-stone-500">{a.ownerName}</p>
+                <p className="font-medium text-foreground">{a.name}</p>
+                <p className="text-[11px] text-muted-foreground">{a.ownerName}</p>
               </div>
               <button
                 type="button"
@@ -198,7 +198,7 @@ export function ConfigClient({
                     toast.success("Conta removida.");
                   })
                 }
-                className="p-1.5 text-stone-400 hover:text-red-600"
+                className="p-1.5 text-muted-foreground hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -226,18 +226,18 @@ export function ConfigClient({
       </section>
 
       {/* Meios de Pagamento */}
-      <section className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm space-y-3">
-        <h2 className="text-sm font-bold text-stone-900">Meios de Pagamento</h2>
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-foreground">Meios de Pagamento</h2>
 
-        <div className="divide-y divide-stone-100">
+        <div className="divide-y divide-border/60">
           {paymentMethods.map((pm) => (
             <div
               key={pm.id}
               className="flex items-center justify-between py-2 text-sm"
             >
               <div>
-                <p className="font-medium text-stone-800">{pm.name}</p>
-                <p className="text-[11px] text-stone-500">
+                <p className="font-medium text-foreground">{pm.name}</p>
+                <p className="text-[11px] text-muted-foreground">
                   {pm.type === PaymentType.CREDIT_CARD
                     ? `Crédito · Fecha dia ${pm.closingDay ?? "-"} · Vence dia ${pm.dueDay ?? "-"}`
                     : `Débito/Pix · ${pm.linkedAccountName ?? "Sem conta"}`}
@@ -252,7 +252,7 @@ export function ConfigClient({
                     toast.success("Meio de pagamento removido.");
                   })
                 }
-                className="p-1.5 text-stone-400 hover:text-red-600"
+                className="p-1.5 text-muted-foreground hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -271,7 +271,7 @@ export function ConfigClient({
             <select
               value={pmType}
               onChange={(e) => setPmType(e.target.value as PaymentType)}
-              className="h-9 rounded-md border border-stone-200 px-2 text-xs"
+              className="h-9 rounded-md border border-border px-2 text-xs"
             >
               <option value={PaymentType.DEBIT_PIX}>Débito / Pix</option>
               <option value={PaymentType.CREDIT_CARD}>Cartão de Crédito</option>
@@ -282,7 +282,7 @@ export function ConfigClient({
             <select
               value={pmAccountId}
               onChange={(e) => setPmAccountId(e.target.value)}
-              className="w-full h-9 rounded-md border border-stone-200 px-2 text-xs"
+              className="w-full h-9 rounded-md border border-border px-2 text-xs"
             >
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -322,14 +322,14 @@ export function ConfigClient({
       </section>
 
       {/* Fechamento do Mês */}
-      <section className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm space-y-2.5">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm space-y-2.5">
         <div className="flex items-center gap-2">
-          <Lock className="h-4 w-4 text-emerald-700" />
-          <h2 className="text-sm font-bold text-stone-900">
+          <Lock className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+          <h2 className="text-sm font-bold text-foreground">
             Fechamento do Mês ({String(month).padStart(2, "0")}/{year})
           </h2>
         </div>
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-muted-foreground">
           Congela o histórico deste mês e transfere sobras/estouros para o mês
           seguinte ou Reserva de Emergência.
         </p>
@@ -344,10 +344,10 @@ export function ConfigClient({
       </section>
 
       {/* Zona de Perigo (Testes) */}
-      <section className="rounded-2xl border border-red-200 bg-red-50/60 p-4 space-y-3">
+      <section className="rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/35 p-4 space-y-3">
         <div className="flex items-center gap-2">
           <AlertOctagon className="h-4 w-4 text-red-600" />
-          <h2 className="text-sm font-bold text-red-900">
+          <h2 className="text-sm font-bold text-red-900 dark:text-red-200">
             Zona de Perigo (Testes)
           </h2>
         </div>
@@ -357,13 +357,13 @@ export function ConfigClient({
           variant="outline"
           disabled={isPending}
           onClick={handleResetMonth}
-          className="w-full border-red-200 bg-white text-red-700 hover:bg-red-50 text-xs"
+          className="w-full border-red-200 dark:border-red-900/60 bg-card text-red-700 dark:text-red-400 hover:bg-red-50 dark:bg-red-950/40 text-xs"
         >
           Limpar movimentações do mês atual
         </Button>
 
-        <div className="space-y-2 pt-2 border-t border-red-200/70">
-          <Label className="text-[11px] text-red-800">
+        <div className="space-y-2 pt-2 border-t border-red-200 dark:border-red-900/60/70">
+          <Label className="text-[11px] text-red-800 dark:text-red-300">
             Reset de Fábrica (digite <strong>ZERAR</strong>):
           </Label>
           <div className="flex gap-2">
@@ -371,7 +371,7 @@ export function ConfigClient({
               placeholder="ZERAR"
               value={zerarText}
               onChange={(e) => setZerarText(e.target.value)}
-              className="h-9 bg-white text-xs"
+              className="h-9 bg-card text-xs"
             />
             <Button
               type="button"

@@ -48,13 +48,13 @@ export function FixedBillsList({
 
   return (
     <section className="space-y-2.5">
-      <h2 className="text-sm font-bold text-stone-800 px-1">
+      <h2 className="text-sm font-bold text-foreground px-1">
         Contas Fixas do Mês
       </h2>
 
-      <div className="rounded-2xl border border-stone-200/80 bg-white divide-y divide-stone-100 shadow-sm overflow-hidden">
+      <div className="rounded-2xl border border-border bg-card divide-y divide-border/60 shadow-sm overflow-hidden">
         {bills.length === 0 ? (
-          <p className="p-4 text-center text-xs text-stone-500">
+          <p className="p-4 text-center text-xs text-muted-foreground">
             Nenhuma conta fixa cadastrada.
           </p>
         ) : (
@@ -64,14 +64,14 @@ export function FixedBillsList({
               className="flex items-center justify-between gap-3 p-3.5"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-lg">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-lg">
                   {bill.icon}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-stone-800 truncate">
+                  <p className="text-sm font-semibold text-foreground truncate">
                     {bill.name}
                   </p>
-                  <p className="text-[11px] text-stone-500 truncate">
+                  <p className="text-[11px] text-muted-foreground truncate">
                     📍 {bill.storageAccountName}
                     {bill.dueDay && !bill.isPaid
                       ? ` · Vence dia ${bill.dueDay}`
@@ -81,11 +81,11 @@ export function FixedBillsList({
               </div>
 
               <div className="flex flex-col items-end gap-1 shrink-0">
-                <p className="text-sm font-bold tabular-nums text-stone-900">
+                <p className="text-sm font-bold tabular-nums text-foreground">
                   {formatBRL(bill.totalBudget)}
                 </p>
                 {bill.isPaid ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                     <CheckCircle2 className="h-3 w-3" />
                     PAGO{bill.paidByName ? ` · ${bill.paidByName}` : ""}
                   </span>
@@ -94,7 +94,7 @@ export function FixedBillsList({
                     type="button"
                     disabled={bill.isClosed}
                     onClick={() => handlePayBill(bill)}
-                    className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-600 hover:text-white active:scale-95 transition disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white active:scale-95 transition disabled:opacity-50"
                   >
                     <Clock className="h-3 w-3" />
                     Dar baixa

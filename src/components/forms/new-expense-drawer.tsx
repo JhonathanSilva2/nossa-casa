@@ -246,19 +246,19 @@ export function NewExpenseDrawer({
 
   return (
     <Drawer open={isExpenseDrawerOpen} onOpenChange={setExpenseDrawerOpen}>
-      <DrawerContent className="flex flex-col max-h-[88dvh] max-w-md mx-auto bg-white">
+      <DrawerContent className="flex flex-col max-h-[88dvh] max-w-md mx-auto bg-card">
         <DrawerHeader className="shrink-0 pb-2">
-          <DrawerTitle className="text-center text-base font-semibold text-stone-800">
+          <DrawerTitle className="text-center text-base font-semibold text-foreground">
             Novo Lançamento
           </DrawerTitle>
-          <div className="mt-2 grid grid-cols-2 rounded-xl bg-stone-100 p-1">
+          <div className="mt-2 grid grid-cols-2 rounded-xl bg-muted p-1">
             <button
               type="button"
               onClick={() => setMode("expense")}
               className={`rounded-lg py-2 text-sm font-semibold transition ${
                 mode === "expense"
-                  ? "bg-white text-emerald-700 shadow-sm"
-                  : "text-stone-500"
+                  ? "bg-card text-emerald-700 dark:text-emerald-400 shadow-sm"
+                  : "text-muted-foreground"
               }`}
             >
               Gasto Real
@@ -268,8 +268,8 @@ export function NewExpenseDrawer({
               onClick={() => setMode("income")}
               className={`rounded-lg py-2 text-sm font-semibold transition ${
                 mode === "income"
-                  ? "bg-white text-emerald-700 shadow-sm"
-                  : "text-stone-500"
+                  ? "bg-card text-emerald-700 dark:text-emerald-400 shadow-sm"
+                  : "text-muted-foreground"
               }`}
             >
               Receita
@@ -285,7 +285,7 @@ export function NewExpenseDrawer({
           {/* Valor */}
           <div className="text-center space-y-2">
             <div className="relative flex items-center justify-center">
-              <span className="text-xl font-semibold text-stone-400 mr-1">
+              <span className="text-xl font-semibold text-muted-foreground mr-1">
                 R$
               </span>
               <input
@@ -294,7 +294,7 @@ export function NewExpenseDrawer({
                 placeholder="0,00"
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value)}
-                className="w-44 text-center text-4xl font-bold tabular-nums text-stone-900 bg-transparent outline-none placeholder:text-stone-300"
+                className="w-44 text-center text-4xl font-bold tabular-nums text-foreground bg-transparent outline-none placeholder:text-muted-foreground/50"
               />
             </div>
             <div className="flex justify-center gap-2">
@@ -303,7 +303,7 @@ export function NewExpenseDrawer({
                   key={v}
                   type="button"
                   onClick={() => addQuickAmount(v)}
-                  className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-medium text-stone-700 active:scale-95"
+                  className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground/90 active:scale-95"
                 >
                   +R$ {v}
                 </button>
@@ -313,7 +313,7 @@ export function NewExpenseDrawer({
 
           {/* Descrição */}
           <div className="space-y-1">
-            <Label htmlFor="desc" className="text-xs text-stone-500">
+            <Label htmlFor="desc" className="text-xs text-muted-foreground">
               Descrição (opcional)
             </Label>
             <Input
@@ -326,21 +326,21 @@ export function NewExpenseDrawer({
               }
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="bg-stone-50 border-stone-200"
+              className="bg-muted border-border"
             />
           </div>
 
           {mode === "income" ? (
             <div className="space-y-2">
-              <Label className="text-xs text-stone-500">Status da Entrada</Label>
+              <Label className="text-xs text-muted-foreground">Status da Entrada</Label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setIncomeStatus(IncomeStatus.CONFIRMED)}
                   className={`rounded-xl border p-2.5 text-sm font-medium ${
                     incomeStatus === IncomeStatus.CONFIRMED
-                      ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                      : "border-stone-200 text-stone-600"
+                      ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300"
+                      : "border-border text-muted-foreground"
                   }`}
                 >
                   ✓ Recebida
@@ -350,8 +350,8 @@ export function NewExpenseDrawer({
                   onClick={() => setIncomeStatus(IncomeStatus.EXPECTED)}
                   className={`rounded-xl border p-2.5 text-sm font-medium ${
                     incomeStatus === IncomeStatus.EXPECTED
-                      ? "border-amber-500 bg-amber-50 text-amber-800"
-                      : "border-stone-200 text-stone-600"
+                      ? "border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
+                      : "border-border text-muted-foreground"
                   }`}
                 >
                   ⏱ Prevista
@@ -362,7 +362,7 @@ export function NewExpenseDrawer({
             <>
               {/* Balde de Origem */}
               <div className="space-y-1.5">
-                <Label className="text-xs text-stone-500">Balde de Origem</Label>
+                <Label className="text-xs text-muted-foreground">Balde de Origem</Label>
                 <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
                   {openBuckets.map((b) => {
                     const selected = b.id === selectedBucketId;
@@ -373,15 +373,15 @@ export function NewExpenseDrawer({
                         onClick={() => setSelectedBucketId(b.id)}
                         className={`rounded-xl border p-2.5 text-left transition ${
                           selected
-                            ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
-                            : "border-stone-200 bg-white"
+                            ? "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/50 ring-1 ring-emerald-600"
+                            : "border-border bg-card"
                         }`}
                       >
-                        <div className="flex items-center gap-1.5 text-sm font-semibold text-stone-800 truncate">
+                        <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground truncate">
                           <span>{b.icon}</span>
                           <span className="truncate">{b.name}</span>
                         </div>
-                        <div className="text-xs tabular-nums text-stone-500 mt-0.5">
+                        <div className="text-xs tabular-nums text-muted-foreground mt-0.5">
                           Resta {formatCurrency(b.remaining)}
                         </div>
                       </button>
@@ -392,7 +392,7 @@ export function NewExpenseDrawer({
 
               {/* Meio de Pagamento */}
               <div className="space-y-1.5">
-                <Label className="text-xs text-stone-500">
+                <Label className="text-xs text-muted-foreground">
                   Meio de Pagamento
                 </Label>
                 <div className="flex flex-wrap gap-2">
@@ -406,7 +406,7 @@ export function NewExpenseDrawer({
                         className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                           selected
                             ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-stone-200 bg-white text-stone-700"
+                            : "border-border bg-card text-foreground/90"
                         }`}
                       >
                         {pm.type === PaymentType.CREDIT_CARD ? (
@@ -434,16 +434,16 @@ export function NewExpenseDrawer({
                 }}
                 className={`rounded-xl border p-3 space-y-3 transition-all cursor-pointer select-none ${
                   isInstallment
-                    ? "border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/30"
-                    : "border-stone-200 bg-stone-50/70 hover:border-stone-300"
+                    ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/40 ring-1 ring-emerald-500/30"
+                    : "border-border bg-muted/70 hover:border-stone-300"
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-stone-800">
+                    <p className="text-sm font-semibold text-foreground">
                       Compra Parcelada (Nx)
                     </p>
-                    <p className="text-[11px] text-stone-500">
+                    <p className="text-[11px] text-muted-foreground">
                       {isInstallment
                         ? "Escolha o balde individual para cada parcela abaixo"
                         : "Toque aqui para parcelar entre 2x e 12x"}
@@ -471,7 +471,7 @@ export function NewExpenseDrawer({
                           className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
                             totalInstallments === n
                               ? "bg-emerald-600 text-white"
-                              : "bg-white border border-stone-200 text-stone-700"
+                              : "bg-card border border-border text-foreground/90"
                           }`}
                         >
                           {n}x
@@ -483,16 +483,16 @@ export function NewExpenseDrawer({
                       {installmentRows.map((row) => (
                         <div
                           key={row.installmentNumber}
-                          className="flex items-center justify-between gap-2 rounded-lg bg-white border border-stone-200 px-2.5 py-1.5 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-lg bg-card border border-border px-2.5 py-1.5 text-xs"
                         >
                           <div className="min-w-0">
-                            <span className="font-semibold text-stone-800">
+                            <span className="font-semibold text-foreground">
                               {row.installmentNumber}/{totalInstallments}
                             </span>{" "}
-                            <span className="text-stone-500">
+                            <span className="text-muted-foreground">
                               · {row.label}
                             </span>
-                            <div className="tabular-nums font-medium text-emerald-700">
+                            <div className="tabular-nums font-medium text-emerald-700 dark:text-emerald-400">
                               {formatCurrency(row.amount)}
                             </div>
                           </div>
@@ -504,7 +504,7 @@ export function NewExpenseDrawer({
                                 [row.installmentNumber]: e.target.value,
                               }))
                             }
-                            className="rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-xs text-stone-800 max-w-[140px]"
+                            className="rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground max-w-[140px]"
                           >
                             {bucketRules.map((rule) => (
                               <option key={rule.id} value={rule.id}>
@@ -523,7 +523,7 @@ export function NewExpenseDrawer({
 
           {/* Quem pagou / recebeu */}
           <div className="space-y-1.5">
-            <Label className="text-xs text-stone-500">
+            <Label className="text-xs text-muted-foreground">
               {mode === "income" ? "Quem recebeu?" : "Quem pagou?"}
             </Label>
             <div className="grid grid-cols-2 gap-2">
@@ -534,8 +534,8 @@ export function NewExpenseDrawer({
                   onClick={() => setPaidByUserId(u.id)}
                   className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
                     paidByUserId === u.id
-                      ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                      : "border-stone-200 bg-white text-stone-600"
+                      ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300"
+                      : "border-border bg-card text-muted-foreground"
                   }`}
                 >
                   {u.name}
@@ -546,7 +546,7 @@ export function NewExpenseDrawer({
 
           </div>
 
-          <div className="shrink-0 border-t border-stone-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="shrink-0 border-t border-border/60 bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <Button
               type="submit"
               disabled={isPending}
