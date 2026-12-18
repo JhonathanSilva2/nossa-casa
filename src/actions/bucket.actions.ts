@@ -15,6 +15,7 @@ import {
 import {
   ensureMonthlySnapshot,
   reallocateBudget,
+  toggleFixedBillPaid,
   updateBucketRule,
 } from "@/services/bucket.service";
 
@@ -70,6 +71,46 @@ export async function toggleBucketRuleActiveAction(
   await prisma.bucketRule.updateMany({
     where: { id: parsed.bucketRuleId, householdId: session.householdId },
     data: { isActive: parsed.isActive },
+  });
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+const toggleFixedBillPaidSchema = z.object({
+  monthlyBucketId: z.string().min(1),
+  isPaid: z.boolean(),
+});
+
+export async function toggleFixedBillPaidAction(
+  rawInput: z.infer<typeof toggleFixedBillPaidSchema>
+) {
+  const session = await requireHouseholdSession();
+  const parsed = toggleFixedBillPaidSchema.parse(rawInput);
+
+  const result = await toggleFixedBillPaid(session.householdId, parsed);
+
+  revalidatePath("/", "layout");
+  return { success: true, isPaid: result.isPaid };
+}
+
+export async function removeMonthlyBucketAction(monthlyBucketId: string) {
+  const session = await requireHouseholdSession();
+
+  const bucket = await prisma.monthlyBucket.findFirst({
+    where: { id: monthlyBucketId, householdId: session.householdId },
+    select: { id: true, isClosed: true },
+  });
+
+  if (!bucket) {
+    throw new Error("Conta não encontrada neste mês.");
+  }
+  if (bucket.isClosed) {
+    throw new Error("Não é possível remover contas de um mês fechado.");
+  }
+
+  await prisma.monthlyBucket.delete({
+    where: { id: bucket.id },
   });
 
   revalidatePath("/", "layout");

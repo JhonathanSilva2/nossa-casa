@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { BucketCategory } from "@prisma/client";
+import { BucketCategory, RolloverPolicy } from "@prisma/client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireHouseholdSession } from "@/lib/auth-session";
 import {
@@ -55,8 +55,11 @@ export default async function DashboardPage({
   const prev = addMonths(month, year, -1);
   const next = addMonths(month, year, 1);
 
+  // Exibe todos os baldes variáveis + contas fixas que funcionam como caixinha acumulável (ex: Água, Gás e Luz, Seguro Moto)
   const variableBuckets = data.buckets.filter(
-    (b) => b.categoryType === BucketCategory.VARIABLE
+    (b) =>
+      b.categoryType === BucketCategory.VARIABLE ||
+      b.rolloverPolicy === RolloverPolicy.ACCUMULATE
   );
   const fixedBills = data.buckets.filter(
     (b) => b.categoryType === BucketCategory.FIXED_BILL
