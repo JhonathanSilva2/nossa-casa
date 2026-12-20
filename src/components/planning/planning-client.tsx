@@ -117,6 +117,12 @@ export function PlanningClient({
       toast.error("Preencha nome e valor válido.");
       return;
     }
+    if (!storageAccountId) {
+      toast.error(
+        "Cadastre primeiro uma Conta/Caixinha na aba Config. antes de criar um balde."
+      );
+      return;
+    }
     startTransition(async () => {
       try {
         await createBucketRuleAction({
@@ -372,17 +378,26 @@ export function PlanningClient({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <Label className="text-xs">Custódia</Label>
-                <select
-                  value={storageAccountId}
-                  onChange={(e) => setStorageAccountId(e.target.value)}
-                  className="w-full h-9 rounded-md border border-border px-2 text-xs"
-                >
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+                {accounts.length === 0 ? (
+                  <p className="mt-1 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                    Nenhuma conta. Cadastre em{" "}
+                    <a href="/config" className="underline font-semibold">
+                      Config.
+                    </a>
+                  </p>
+                ) : (
+                  <select
+                    value={storageAccountId}
+                    onChange={(e) => setStorageAccountId(e.target.value)}
+                    className="w-full h-9 rounded-md border border-border bg-card px-2 text-xs"
+                  >
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               <div>
                 <Label className="text-xs">Política de Sobra</Label>
