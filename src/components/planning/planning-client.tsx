@@ -77,6 +77,7 @@ export function PlanningClient({
     BucketCategory.VARIABLE
   );
   const [defaultAmount, setDefaultAmount] = useState("");
+  const [initialBalance, setInitialBalance] = useState("");
   const [dueDay, setDueDay] = useState("");
   const [rolloverPolicy, setRolloverPolicy] = useState<RolloverPolicy>(
     RolloverPolicy.TRANSFER_TO_EMERGENCY
@@ -113,8 +114,15 @@ export function PlanningClient({
   const handleCreateBucket = (e: React.FormEvent) => {
     e.preventDefault();
     const amount = Number(defaultAmount.replace(",", "."));
+    const initial = initialBalance.trim()
+      ? Number(initialBalance.replace(",", "."))
+      : 0;
     if (!name.trim() || !Number.isFinite(amount) || amount < 0) {
-      toast.error("Preencha nome e valor válido.");
+      toast.error("Preencha nome e valor mensal válido.");
+      return;
+    }
+    if (!Number.isFinite(initial) || initial < 0) {
+      toast.error("Informe um saldo inicial válido (ou deixe em branco).");
       return;
     }
     if (!storageAccountId) {
@@ -130,14 +138,19 @@ export function PlanningClient({
           icon: icon.trim() || "📦",
           categoryType,
           defaultAmount: amount,
+          initialBalance: initial,
           dueDay: dueDay ? Number(dueDay) : null,
           rolloverPolicy,
           storageAccountId,
+          month,
+          year,
         });
         toast.success("Balde criado com sucesso!");
         setShowNewBucket(false);
         setName("");
         setDefaultAmount("");
+        setInitialBalance("");
+        router.refresh();
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "Erro ao criar balde."
@@ -352,14 +365,26 @@ export function PlanningClient({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">Valor Mensal (R$)</Label>
+                <Label className="text-xs">Meta Mensal (R$)</Label>
                 <Input
                   inputMode="decimal"
-                  placeholder="300,00"
+                  placeholder="250,00"
                   value={defaultAmount}
                   onChange={(e) => setDefaultAmount(e.target.value)}
                 />
               </div>
+              <div>
+                <Label className="text-xs">Já tem na caixinha (R$)</Label>
+                <Input
+                  inputMode="decimal"
+                  placeholder="0,00 (opcional)"
+                  value={initialBalance}
+                  onChange={(e) => setInitialBalance(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
               <div>
                 <Label className="text-xs">Tipo</Label>
                 <select
@@ -367,37 +392,11 @@ export function PlanningClient({
                   onChange={(e) =>
                     setCategoryType(e.target.value as BucketCategory)
                   }
-                  className="w-full h-9 rounded-md border border-border px-2 text-xs"
+                  className="w-full h-9 rounded-md border border-border bg-card px-2 text-xs"
                 >
                   <option value={BucketCategory.VARIABLE}>Variável</option>
                   <option value={BucketCategory.FIXED_BILL}>Conta Fixa</option>
                 </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-xs">Custódia</Label>
-                {accounts.length === 0 ? (
-                  <p className="mt-1 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
-                    Nenhuma conta. Cadastre em{" "}
-                    <a href="/config" className="underline font-semibold">
-                      Config.
-                    </a>
-                  </p>
-                ) : (
-                  <select
-                    value={storageAccountId}
-                    onChange={(e) => setStorageAccountId(e.target.value)}
-                    className="w-full h-9 rounded-md border border-border bg-card px-2 text-xs"
-                  >
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
               </div>
               <div>
                 <Label className="text-xs">Política de Sobra</Label>
@@ -406,7 +405,7 @@ export function PlanningClient({
                   onChange={(e) =>
                     setRolloverPolicy(e.target.value as RolloverPolicy)
                   }
-                  className="w-full h-9 rounded-md border border-border px-2 text-xs"
+                  className="w-full h-9 rounded-md border border-border bg-card px-2 text-xs"
                 >
                   <option value={RolloverPolicy.TRANSFER_TO_EMERGENCY}>
                     Vai p/ Reserva
@@ -414,6 +413,30 @@ export function PlanningClient({
                   <option value={RolloverPolicy.ACCUMULATE}>Acumula</option>
                 </select>
               </div>
+            </div>
+
+            <div>
+              <Label className="text-xs">Onde o dinheiro fica (Custódia)</Label>
+              {accounts.length === 0 ? (
+                <p className="mt-1 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                  Nenhuma conta. Cadastre em{" "}
+                  <a href="/config" className="underline font-semibold">
+                    Config.
+                  </a>
+                </p>
+              ) : (
+                <select
+                  value={storageAccountId}
+                  onChange={(e) => setStorageAccountId(e.target.value)}
+                  className="w-full h-9 rounded-md border border-border bg-card px-2 text-xs"
+                >
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {categoryType === BucketCategory.FIXED_BILL && (

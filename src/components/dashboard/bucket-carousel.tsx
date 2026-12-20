@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { RolloverPolicy } from "@prisma/client";
-import { LayoutGrid, Rows3 } from "lucide-react";
+import { ArrowDownToLine, CheckCircle2, LayoutGrid, Rows3 } from "lucide-react";
+import { toast } from "sonner";
+import { toggleFixedBillPaidAction } from "@/actions/bucket.actions";
 
 export interface VariableBucketCardData {
   id: string;
@@ -17,6 +20,8 @@ export interface VariableBucketCardData {
   usagePercent: number;
   isWarning: boolean;
   isOverBudget: boolean;
+  isPaid: boolean;
+  isClosed: boolean;
   storageAccountName: string;
   rolloverPolicy: RolloverPolicy;
 }
@@ -33,7 +38,37 @@ export function BucketCarousel({
 }: {
   buckets: VariableBucketCardData[];
 }) {
+  const router = useRouter();
   const [viewMode, setViewMode] = useState<"grid" | "carousel">("grid");
+  const [isPending, startTransition] = useTransition();
+  const [optimisticFunded, setOptimisticFunded] = useState<
+    Record<string, boolean>
+  >({});
+
+  const handleToggleFund = (b: VariableBucketCardData, nextPaid: boolean) => {
+    if (b.isClosed) return;
+    setOptimisticFunded((prev) => ({ ...prev, [b.id]: nextPaid }));
+
+    startTransition(async () => {
+      try {
+        await toggleFixedBillPaidAction({
+          monthlyBucketId: b.id,
+          isPaid: nextPaid,
+        });
+        toast.success(
+          nextPaid
+            ? `${formatBRL(b.allocatedAmount)} enviado para ${b.name}!`
+            : `Envio do mês desfeito em ${b.name}.`
+        );
+        router.refresh();
+      } catch (err) {
+        setOptimisticFunded((prev) => ({ ...prev, [b.id]: b.isPaid }));
+        toast.error(
+          err instanceof Error ? err.message : "Erro ao atualizar envio."
+        );
+      }
+    });
+  };
 
   return (
     <section className="space-y-2.5">
@@ -83,12 +118,22 @@ export function BucketCarousel({
         }
       >
         {buckets.map((b) => {
-          const barColor = b.isOverBudget
+          const isFunded = optimisticFunded[b.id] ?? b.isPaid;
+          const fundedTotal =
+            b.carriedOver + (isFunded ? b.allocatedAmount : 0);
+          const inCaixinha = Number((fundedTotal - b.spent).toFixed(2));
+          const isNegative = inCaixinha < 0;
+          const pct =
+            fundedTotal > 0
+              ? Math.min(100, Math.max(0, Math.round((b.spent / fundedTotal) * 100)))
+              : b.spent > 0
+                ? 100
+                : 0;
+          const barColor = isNegative
             ? "bg-red-500"
-            : b.isWarning
+            : pct >= 80
               ? "bg-amber-500"
               : "bg-emerald-500";
-          const clampedPercent = Math.min(100, Math.max(0, b.usagePercent));
 
           return (
             <div
@@ -110,45 +155,63 @@ export function BucketCarousel({
                 <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${barColor}`}
-                    style={{ width: `${clampedPercent}%` }}
+                    style={{ width: `${pct}%` }}
                   />
                 </div>
                 <div>
                   <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    {b.isOverBudget ? "Estourou" : "Na Caixinha"}
+                    {isNegative ? "Saldo Negativo" : "Na Caixinha"}
                   </p>
                   <p
                     className={`text-base font-extrabold tabular-nums ${
-                      b.isOverBudget
+                      isNegative
                         ? "text-red-600 dark:text-red-400"
                         : "text-emerald-600 dark:text-emerald-400"
                     }`}
                   >
-                    {b.isOverBudget
-                      ? `-${formatBRL(Math.abs(b.remaining))}`
-                      : formatBRL(b.remaining)}
+                    {formatBRL(inCaixinha)}
                   </p>
                   <p className="text-[11px] tabular-nums text-muted-foreground mt-0.5">
-                    Gasto: <strong className="text-foreground">{formatBRL(b.spent)}</strong> /{" "}
-                    {formatBRL(b.totalBudget)}
+                    Gasto:{" "}
+                    <strong className="text-foreground">
+                      {formatBRL(b.spent)}
+                    </strong>
                   </p>
-                  {b.carriedOver > 0 && (
-                    <p className="text-[10px] tabular-nums text-muted-foreground/80">
-                      Ant: {formatBRL(b.carriedOver)} + Mês: {formatBRL(b.allocatedAmount)}
-                    </p>
-                  )}
+                  <p className="text-[10px] tabular-nums text-muted-foreground/80">
+                    Meta mês: {formatBRL(b.allocatedAmount)}
+                  </p>
                 </div>
               </div>
 
-              <div className="space-y-1 pt-1 border-t border-border/60">
+              {!b.isClosed && b.allocatedAmount > 0 && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleToggleFund(b, !isFunded)}
+                  className={`w-full inline-flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+                    isFunded
+                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60"
+                      : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  }`}
+                >
+                  {isFunded ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Enviado
+                    </>
+                  ) : (
+                    <>
+                      <ArrowDownToLine className="h-3.5 w-3.5" />
+                      Enviar {formatBRL(b.allocatedAmount)}
+                    </>
+                  )}
+                </button>
+              )}
+
+              <div className="pt-1 border-t border-border/60">
                 <p className="text-[10px] text-muted-foreground truncate">
                   📍 {b.storageAccountName}
                 </p>
-                <span className="inline-block rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                  {b.rolloverPolicy === RolloverPolicy.ACCUMULATE
-                    ? "🔄 Acumula"
-                    : "🛡️ Vai p/ Reserva"}
-                </span>
               </div>
             </div>
           );

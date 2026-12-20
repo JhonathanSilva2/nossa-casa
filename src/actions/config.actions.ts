@@ -25,10 +25,13 @@ const createBucketRuleSchema = z.object({
   icon: z.string().trim().min(1).max(16).default("📦"),
   categoryType: z.nativeEnum(BucketCategory),
   defaultAmount: z.number().nonnegative(),
+  initialBalance: z.number().nonnegative().default(0),
   dueDay: z.number().int().min(1).max(31).nullable().optional(),
   rolloverPolicy: z.nativeEnum(RolloverPolicy),
   storageAccountId: z.string().min(1),
   isEmergencyFund: z.boolean().default(false),
+  month: z.number().int().min(1).max(12).optional(),
+  year: z.number().int().min(2020).max(2100).optional(),
 });
 
 export async function createStorageAccountAction(
@@ -132,13 +135,16 @@ export async function createBucketRuleAction(
     throw new Error(`Já existe um balde chamado "${duplicate.name}".`);
   }
 
-  await prisma.bucketRule.create({
+  const createdRule = await prisma.bucketRule.create({
     data: {
       name: parsed.name,
       icon: parsed.icon,
       categoryType: parsed.categoryType,
       defaultAmount: fromCents(toCents(parsed.defaultAmount)),
-      dueDay: parsed.categoryType === BucketCategory.FIXED_BILL ? parsed.dueDay ?? null : null,
+      dueDay:
+        parsed.categoryType === BucketCategory.FIXED_BILL
+          ? parsed.dueDay ?? null
+          : null,
       rolloverPolicy: parsed.rolloverPolicy,
       storageAccountId: parsed.storageAccountId,
       isEmergencyFund: parsed.isEmergencyFund,
@@ -146,7 +152,30 @@ export async function createBucketRuleAction(
     },
   });
 
-  revalidatePath("/");
-  revalidatePath("/planejamento");
+  // Cria imediatamente o snapshot do mês atual já com o saldo inicial informado (carriedOver)
+  const now = new Date();
+  const targetMonth = parsed.month ?? now.getMonth() + 1;
+  const targetYear = parsed.year ?? now.getFullYear();
+
+  await prisma.monthlyBucket.create({
+    data: {
+      month: targetMonth,
+      year: targetYear,
+      name: createdRule.name,
+      icon: createdRule.icon,
+      categoryType: createdRule.categoryType,
+      allocatedAmount: createdRule.defaultAmount,
+      carriedOver: fromCents(toCents(parsed.initialBalance)),
+      dueDay: createdRule.dueDay,
+      isPaid: false,
+      rolloverPolicy: createdRule.rolloverPolicy,
+      isClosed: false,
+      storageAccountId: createdRule.storageAccountId,
+      bucketRuleId: createdRule.id,
+      householdId: session.householdId,
+    },
+  });
+
+  revalidatePath("/", "layout");
   return { success: true };
 }
