@@ -16,6 +16,7 @@ import {
 } from "@/actions/income.actions";
 import { createBucketRuleAction } from "@/actions/config.actions";
 import {
+  deleteBucketRuleAction,
   toggleBucketRuleActiveAction,
   updateBucketRuleAction,
 } from "@/actions/bucket.actions";
@@ -88,6 +89,9 @@ export function PlanningClient({
 
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState("");
+  const [confirmDeleteRuleId, setConfirmDeleteRuleId] = useState<string | null>(
+    null
+  );
 
   const handleConfirmIncome = (id: string) => {
     startTransition(async () => {
@@ -167,6 +171,21 @@ export function PlanningClient({
         router.refresh();
       } catch {
         toast.error("Erro ao alterar status do balde.");
+      }
+    });
+  };
+
+  const handleDeleteRule = (bucketRuleId: string, ruleName: string) => {
+    startTransition(async () => {
+      try {
+        await deleteBucketRuleAction(bucketRuleId);
+        toast.success(`Balde "${ruleName}" excluído!`);
+        setConfirmDeleteRuleId(null);
+        router.refresh();
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Erro ao excluir balde."
+        );
       }
     });
   };
@@ -520,8 +539,46 @@ export function PlanningClient({
                     }
                     aria-label={`Ativar ou inativar ${rule.name}`}
                   />
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() =>
+                      setConfirmDeleteRuleId(
+                        confirmDeleteRuleId === rule.id ? null : rule.id
+                      )
+                    }
+                    aria-label={`Excluir ${rule.name}`}
+                    className="p-1 text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
+
+              {confirmDeleteRuleId === rule.id && (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3 py-2 text-xs">
+                  <span className="text-red-800 dark:text-red-300">
+                    Excluir <strong>{rule.name}</strong> permanentemente?
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteRuleId(null)}
+                      className="rounded-md px-2 py-1 text-muted-foreground hover:bg-muted"
+                    >
+                      Não
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleDeleteRule(rule.id, rule.name)}
+                      className="rounded-md bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {editingRuleId === rule.id && (
                 <div className="flex items-center gap-2 pt-1">

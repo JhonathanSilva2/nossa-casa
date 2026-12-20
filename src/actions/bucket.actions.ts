@@ -116,3 +116,31 @@ export async function removeMonthlyBucketAction(monthlyBucketId: string) {
   revalidatePath("/", "layout");
   return { success: true };
 }
+
+export async function deleteBucketRuleAction(bucketRuleId: string) {
+  const session = await requireHouseholdSession();
+
+  const rule = await prisma.bucketRule.findFirst({
+    where: { id: bucketRuleId, householdId: session.householdId },
+    select: { id: true },
+  });
+
+  if (!rule) {
+    throw new Error("Balde não encontrado.");
+  }
+
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.monthlyBucket.deleteMany({
+        where: { bucketRuleId: rule.id, householdId: session.householdId },
+      });
+      await tx.bucketRule.delete({
+        where: { id: rule.id },
+      });
+    },
+    { maxWait: 10000, timeout: 15000 }
+  );
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
