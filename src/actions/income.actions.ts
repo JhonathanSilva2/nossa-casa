@@ -11,6 +11,7 @@ const createIncomeSchema = z.object({
   description: z.string().trim().min(1, "Descrição é obrigatória").max(120),
   amount: z.number().positive("Valor deve ser maior que zero"),
   status: z.nativeEnum(IncomeStatus).default(IncomeStatus.EXPECTED),
+  isRecurring: z.boolean().default(false),
   expectedDay: z.number().int().min(1).max(31).nullable().optional(),
   month: z.number().int().min(1).max(12),
   year: z.number().int().min(2020).max(2100),
@@ -33,6 +34,7 @@ export async function createIncomeAction(
       description: parsed.description,
       amount: fromCents(toCents(parsed.amount)),
       status: parsed.status,
+      isRecurring: parsed.isRecurring,
       expectedDay: parsed.expectedDay ?? null,
       month: parsed.month,
       year: parsed.year,
@@ -41,8 +43,7 @@ export async function createIncomeAction(
     },
   });
 
-  revalidatePath("/");
-  revalidatePath("/planejamento");
+  revalidatePath("/", "layout");
   return { id: created.id };
 }
 

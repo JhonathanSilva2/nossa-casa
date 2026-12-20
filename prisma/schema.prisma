@@ -109,6 +109,7 @@ model Income {
   description String       // Ex: "Salário Jhonathan", "Freela"
   amount      Decimal      @db.Decimal(10, 2)
   status      IncomeStatus @default(EXPECTED) // EXPECTED (Prevista) ou CONFIRMED (Recebida)
+  isRecurring Boolean      @default(false) // Se true, copia automaticamente como EXPECTED nos próximos meses
   expectedDay Int?
   month       Int
   year        Int

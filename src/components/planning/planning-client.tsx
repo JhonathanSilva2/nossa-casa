@@ -48,6 +48,7 @@ export function PlanningClient({
     description: string;
     amount: number;
     status: IncomeStatus;
+    isRecurring: boolean;
     expectedDay: number | null;
     userName: string;
   }>;
@@ -254,6 +255,11 @@ export function PlanningClient({
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground truncate">
                     {inc.description}
+                    {inc.isRecurring && (
+                      <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        🔄 Todo mês
+                      </span>
+                    )}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     {inc.userName} ·{" "}

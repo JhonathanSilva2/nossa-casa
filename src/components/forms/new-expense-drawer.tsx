@@ -95,6 +95,7 @@ export function NewExpenseDrawer({
   const [incomeStatus, setIncomeStatus] = useState<IncomeStatus>(
     IncomeStatus.CONFIRMED
   );
+  const [isRecurringIncome, setIsRecurringIncome] = useState(false);
 
   const openBuckets = useMemo(
     () => activeBuckets.filter((b) => !b.isClosed),
@@ -115,6 +116,7 @@ export function NewExpenseDrawer({
     setTotalInstallments(2);
     setInstallmentRuleMap({});
     setIncomeStatus(IncomeStatus.CONFIRMED);
+    setIsRecurringIncome(false);
   }, [
     isExpenseDrawerOpen,
     prefill,
@@ -191,11 +193,16 @@ export function NewExpenseDrawer({
             description: description.trim() || "Receita",
             amount: parsedAmount,
             status: incomeStatus,
+            isRecurring: isRecurringIncome,
             month: prefill?.month ?? activeMonth,
             year: prefill?.year ?? activeYear,
             userId: paidByUserId,
           });
-          toast.success("Receita lançada com sucesso!");
+          toast.success(
+            isRecurringIncome
+              ? "Receita recorrente salva (repetirá todo mês)!"
+              : "Receita lançada com sucesso!"
+          );
         } else {
           if (!selectedBucketId) {
             toast.error("Selecione o balde de origem.");
@@ -331,31 +338,65 @@ export function NewExpenseDrawer({
           </div>
 
           {mode === "income" ? (
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">Status da Entrada</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIncomeStatus(IncomeStatus.CONFIRMED)}
-                  className={`rounded-xl border p-2.5 text-sm font-medium ${
-                    incomeStatus === IncomeStatus.CONFIRMED
-                      ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300"
-                      : "border-border text-muted-foreground"
-                  }`}
-                >
-                  ✓ Recebida
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIncomeStatus(IncomeStatus.EXPECTED)}
-                  className={`rounded-xl border p-2.5 text-sm font-medium ${
-                    incomeStatus === IncomeStatus.EXPECTED
-                      ? "border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
-                      : "border-border text-muted-foreground"
-                  }`}
-                >
-                  ⏱ Prevista
-                </button>
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Status da Entrada</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIncomeStatus(IncomeStatus.CONFIRMED)}
+                    className={`rounded-xl border p-2.5 text-sm font-medium ${
+                      incomeStatus === IncomeStatus.CONFIRMED
+                        ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    ✓ Recebida
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIncomeStatus(IncomeStatus.EXPECTED)}
+                    className={`rounded-xl border p-2.5 text-sm font-medium ${
+                      incomeStatus === IncomeStatus.EXPECTED
+                        ? "border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    ⏱ Prevista
+                  </button>
+                </div>
+              </div>
+
+              <div
+                onClick={() => setIsRecurringIncome((v) => !v)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setIsRecurringIncome((v) => !v);
+                  }
+                }}
+                className={`flex items-center justify-between rounded-xl border p-3 cursor-pointer select-none transition ${
+                  isRecurringIncome
+                    ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/40 ring-1 ring-emerald-500/30"
+                    : "border-border bg-muted/70"
+                }`}
+              >
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Receita recorrente (todo mês)
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Aparece automaticamente como prevista nos próximos meses
+                  </p>
+                </div>
+                <div onClick={(e) => e.stopPropagation()}>
+                  <Switch
+                    checked={isRecurringIncome}
+                    onCheckedChange={setIsRecurringIncome}
+                  />
+                </div>
               </div>
             </div>
           ) : (

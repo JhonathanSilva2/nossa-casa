@@ -175,6 +175,48 @@ export const getDashboardMonthData = cache(
       });
     }
 
+    // Se o mês ainda não possui receitas, copia automaticamente as receitas recorrentes do mês anterior mais recente
+    let resolvedIncomes = incomes;
+    if (resolvedIncomes.length === 0) {
+      const targetKey = year * 12 + month;
+      const previousRecurring = await prisma.income.findMany({
+        where: { householdId, isRecurring: true },
+        orderBy: [{ year: "desc" }, { month: "desc" }],
+      });
+
+      const priorOnes = previousRecurring.filter(
+        (i) => i.year * 12 + i.month < targetKey
+      );
+
+      if (priorOnes.length > 0) {
+        const latestYear = priorOnes[0].year;
+        const latestMonth = priorOnes[0].month;
+        const toCopy = priorOnes.filter(
+          (i) => i.year === latestYear && i.month === latestMonth
+        );
+
+        await prisma.income.createMany({
+          data: toCopy.map((i) => ({
+            description: i.description,
+            amount: i.amount,
+            status: IncomeStatus.EXPECTED,
+            isRecurring: true,
+            expectedDay: i.expectedDay,
+            month,
+            year,
+            userId: i.userId,
+            householdId,
+          })),
+        });
+
+        resolvedIncomes = await prisma.income.findMany({
+          where: { householdId, month, year },
+          include: { user: { select: { id: true, name: true } } },
+          orderBy: [{ status: "asc" }, { expectedDay: "asc" }],
+        });
+      }
+    }
+
     const accountNameById = new Map(shell.accounts.map((a) => [a.id, a.name]));
     const emergencyRuleIds = new Set(
       shell.bucketRules.filter((r) => r.isEmergencyFund).map((r) => r.id)
@@ -227,11 +269,11 @@ export const getDashboardMonthData = cache(
       };
     });
 
-    const confirmedIncomeCents = incomes
+    const confirmedIncomeCents = resolvedIncomes
       .filter((i) => i.status === IncomeStatus.CONFIRMED)
       .reduce((acc, i) => acc + toCents(i.amount), 0);
 
-    const totalIncomeCents = incomes.reduce(
+    const totalIncomeCents = resolvedIncomes.reduce(
       (acc, i) => acc + toCents(i.amount),
       0
     );
@@ -248,11 +290,12 @@ export const getDashboardMonthData = cache(
         freeToAllocate: centsToNumber(totalIncomeCents - totalBudgetCents),
       },
       buckets: formattedBuckets,
-      incomes: incomes.map((i) => ({
+      incomes: resolvedIncomes.map((i) => ({
         id: i.id,
         description: i.description,
         amount: centsToNumber(toCents(i.amount)),
         status: i.status,
+        isRecurring: i.isRecurring,
         expectedDay: i.expectedDay,
         userId: i.userId,
         userName: i.user.name,
