@@ -114,7 +114,7 @@ export function FixedBillsList({
     <section className="space-y-2.5">
       <div className="flex items-center justify-between px-1">
         <h2 className="text-sm font-bold text-foreground">
-          Checklist — Contas Fixas do Mês
+          Checklist — Contas & Depósitos do Mês
         </h2>
         <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
           {paidCount}/{bills.length} confirmadas

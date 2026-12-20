@@ -61,9 +61,8 @@ export default async function DashboardPage({
       b.categoryType === BucketCategory.VARIABLE ||
       b.rolloverPolicy === RolloverPolicy.ACCUMULATE
   );
-  const fixedBills = data.buckets.filter(
-    (b) => b.categoryType === BucketCategory.FIXED_BILL
-  );
+  // Todos os baldes com meta mensal > 0 aparecem no Checklist do Mês para lembrar de pagar/depositar
+  const checklistBills = data.buckets.filter((b) => b.allocatedAmount > 0);
   const overBudgetBuckets = data.buckets.filter((b) => b.isOverBudget);
 
   return (
@@ -176,8 +175,8 @@ export default async function DashboardPage({
       {/* Carrossel Horizontal: Orçamentos Recorrentes */}
       <BucketCarousel buckets={variableBuckets} />
 
-      {/* Lista: Contas Fixas */}
-      <FixedBillsList bills={fixedBills} month={month} year={year} />
+      {/* Lista: Checklist do Mês (Contas Fixas e Depósitos em Baldes) */}
+      <FixedBillsList bills={checklistBills} month={month} year={year} />
     </main>
   );
 }

@@ -458,19 +458,17 @@ export function PlanningClient({
               )}
             </div>
 
-            {categoryType === BucketCategory.FIXED_BILL && (
-              <div>
-                <Label className="text-xs">Dia de Vencimento</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={31}
-                  placeholder="10"
-                  value={dueDay}
-                  onChange={(e) => setDueDay(e.target.value)}
-                />
-              </div>
-            )}
+            <div>
+              <Label className="text-xs">Dia de Vencimento / Depósito (opcional)</Label>
+              <Input
+                type="number"
+                min={1}
+                max={31}
+                placeholder="Ex: 10"
+                value={dueDay}
+                onChange={(e) => setDueDay(e.target.value)}
+              />
+            </div>
 
             <Button
               type="submit"

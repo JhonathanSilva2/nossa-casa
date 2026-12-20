@@ -141,10 +141,7 @@ export async function createBucketRuleAction(
       icon: parsed.icon,
       categoryType: parsed.categoryType,
       defaultAmount: fromCents(toCents(parsed.defaultAmount)),
-      dueDay:
-        parsed.categoryType === BucketCategory.FIXED_BILL
-          ? parsed.dueDay ?? null
-          : null,
+      dueDay: parsed.dueDay ?? null,
       rolloverPolicy: parsed.rolloverPolicy,
       storageAccountId: parsed.storageAccountId,
       isEmergencyFund: parsed.isEmergencyFund,
